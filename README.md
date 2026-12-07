@@ -174,6 +174,11 @@ Results from fine-tuning on the corpus are collected in `Finetuning-results`:
 These are external studies. Their numbers are not local `eval` reports and are
 not comparable to the checks produced by this tool.
 
+Machine reports produced before the current harness are listed in
+`Finetuning-results/STATUS.md`. They are kept for the record and are not
+evidence: their tool-call instrument was dead, their protocol named a different
+model than the one served, and their green gates did not check either.
+
 ## Corpus ZIP
 
 A versioned corpus bundle is generated, kept out of git, and verified by a committed

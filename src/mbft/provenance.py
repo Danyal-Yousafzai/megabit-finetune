@@ -53,6 +53,49 @@ def git_dirty(root: str | Path) -> bool | None:
     return bool(proc.stdout.strip())
 
 
+def git_diff_sha256(root: str | Path) -> str | None:
+    from .hashing import sha256_text
+
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "diff", "HEAD", "--binary"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+    except Exception:
+        return None
+    if proc.returncode != 0:
+        return None
+    return sha256_text(proc.stdout)
+
+
+def git_refusal(git: dict[str, Any] | None, *, allow_dirty: bool) -> str | None:
+    """Return why a dirty tree must stop a real run, or None when it may go."""
+    git = git or {}
+    if git.get("dirty") is True or not git.get("commit"):
+        if not allow_dirty:
+            return (
+                "working tree is dirty or the git commit is unknown: the "
+                "record would not describe the code that produced it "
+                "(commit it, or pass --allow-dirty to record the waiver)"
+            )
+    return None
+
+
+def revision_refusal(
+    model_id: str, revision: str | None, *, allow_unpinned: bool
+) -> str | None:
+    """Return why an unpinned hub model must stop a real run, or None."""
+    if revision is None and not Path(model_id).exists() and not allow_unpinned:
+        return (
+            f"--revision is required for hub model {model_id!r} "
+            "(pass a pinned commit, or --allow-unpinned to record the waiver)"
+        )
+    return None
+
+
 def platform_info() -> dict[str, Any]:
     return {
         "python": sys.version.split()[0],
@@ -106,6 +149,7 @@ def environment(root: str | Path) -> dict[str, Any]:
         "git": {
             "commit": git_commit(root),
             "dirty": git_dirty(root),
+            "diff_sha256": git_diff_sha256(root),
         },
         "docker": shutil.which("docker"),
     }

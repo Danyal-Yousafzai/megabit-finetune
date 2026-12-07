@@ -5,7 +5,13 @@ import json
 import pytest
 
 from mbft.errors import ModelLoadError
-from mbft.model_loader import ModelSpec, adapter_metadata, resolve_device, resolve_dtype
+from mbft.model_loader import (
+    ModelSpec,
+    adapter_metadata,
+    resolve_device,
+    resolve_dtype,
+    resolve_revision,
+)
 
 
 class _FakeCuda:
@@ -44,6 +50,46 @@ def test_resolve_dtype_and_device() -> None:
         resolve_device(cpu, "cuda")
     with pytest.raises(ModelLoadError):
         resolve_dtype(cpu, "int4")
+
+
+class _FakeModel:
+    def __init__(self, commit: str | None) -> None:
+        self.config = type("Config", (), {"_commit_hash": commit})()
+
+
+class _FakeTokenizer:
+    def __init__(self, revision: str | None = None) -> None:
+        self.init_kwargs = {"revision": revision}
+
+
+def test_resolve_revision_explicit_wins() -> None:
+    revision, source = resolve_revision(
+        _FakeModel("resolved"), _FakeTokenizer(), ModelSpec("base", revision="pinned")
+    )
+    assert (revision, source) == ("pinned", "explicit")
+
+
+def test_resolve_revision_from_model_config() -> None:
+    revision, source = resolve_revision(
+        _FakeModel("abc123"), _FakeTokenizer(), ModelSpec("base")
+    )
+    assert (revision, source) == ("abc123", "resolved")
+
+
+def test_resolve_revision_local_directory_is_tree_pinned(tmp_path) -> None:
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    revision, source = resolve_revision(
+        _FakeModel(None), _FakeTokenizer(), ModelSpec(str(tmp_path))
+    )
+    assert source == "local"
+    assert revision and revision.startswith("local:")
+
+
+def test_resolve_revision_unknown_is_explicit() -> None:
+    revision, source = resolve_revision(
+        _FakeModel(None), _FakeTokenizer(), ModelSpec("org/model")
+    )
+    assert (revision, source) == (None, "unknown")
 
 
 def test_adapter_metadata_checks_base(tmp_path) -> None:

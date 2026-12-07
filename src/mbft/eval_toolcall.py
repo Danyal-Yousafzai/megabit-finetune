@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .protocol import parse_tool_calls
+from .protocol import parse_tool_calls_detailed
 from .validate import schema_ok
 
 
 def grade(case: dict, text: str, tools: list[dict]) -> dict[str, Any]:
     mode = case.get("parser_mode", "strict")
-    calls = parse_tool_calls(text, mode)
+    parsed = parse_tool_calls_detailed(text, mode)
+    calls = parsed["calls"]
     expect = case.get("expect") or {}
     first = calls[0] if calls else None
 
@@ -45,5 +46,7 @@ def grade(case: dict, text: str, tools: list[dict]) -> dict[str, Any]:
         "args_correct": args_correct,
         "no_extra_calls": no_extra,
         "calls": calls,
+        # A no-call case that emits nothing is not a parse failure.
+        "parse_error": None if (no_call and not calls) else parsed["error"],
         "passed": passed,
     }

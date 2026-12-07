@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from report_factory import make_report
 
 from mbft.checkpoint import (
     forgetting_check,
@@ -27,7 +28,7 @@ def _report(passed: int) -> dict:
         "reason": "no_enabled_benchmarks",
         "benchmarks": {},
     }
-    return {
+    return make_report({
         "schema_version": 3,
         "run_id": "run",
         "mode": "real",
@@ -56,7 +57,7 @@ def _report(passed: int) -> dict:
         "benchmarks": {"config_hash": "b", "enabled": [], "results": {}},
         "environment": {},
         "legs": legs,
-    }
+    })
 
 
 def test_verify_checkpoint(tmp_path) -> None:
@@ -76,7 +77,7 @@ def test_postchecks_writes_verification(tmp_path) -> None:
     config = {
         "model": {"id": "base"},
         "evaluation": {
-            "general_legs": ["instruct"],
+            "general_legs": ["instruct", "notool"],
             "forgetting_tolerance": 1,
             "merge_adapter": False,
             "selection_requires_eval": True,
@@ -160,6 +161,31 @@ def test_forgetting_check_bounds() -> None:
     good = forgetting_check(base, trained, ["instruct"], 2)
     bad = forgetting_check(base, trained, ["instruct"], 1)
     assert good["ok"] and not bad["ok"]
+
+
+def test_postchecks_fails_when_a_measured_general_leg_is_unchecked(tmp_path) -> None:
+    checkpoint = tmp_path / "run" / "final"
+    checkpoint.mkdir(parents=True)
+    (checkpoint / "model.bin").write_bytes(b"x")
+    write_checkpoint_manifest(checkpoint, tmp_path / "run" / "checkpoint_manifest.json")
+    config = {
+        "model": {"id": "base"},
+        "evaluation": {
+            "general_legs": ["instruct"],
+            "forgetting_tolerance": 2,
+            "selection_requires_eval": False,
+        },
+    }
+    record = run_postchecks(
+        checkpoint,
+        config,
+        eval_report=_report(10),
+        base_report=_report(10),
+        checkpoint_manifest=tmp_path / "run" / "checkpoint_manifest.json",
+    )
+    assert record["forgetting"]["unchecked"] == ["notool"]
+    assert record["forgetting"]["ok"] is False
+    assert record["ok"] is False
 
 
 def test_select_requires_eval() -> None:

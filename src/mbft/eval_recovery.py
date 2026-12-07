@@ -5,12 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from .corpus import normalize_call
-from .protocol import canon, parse_tool_calls
+from .protocol import canon, parse_tool_calls_detailed
 from .validate import schema_ok
 
 
 def grade(case: dict, text: str, tools: list[dict]) -> dict[str, Any]:
-    calls = parse_tool_calls(text, case.get("parser_mode", "strict"))
+    parsed = parse_tool_calls_detailed(text, case.get("parser_mode", "strict"))
+    calls = parsed["calls"]
     first = calls[0] if calls else None
     emitted = first is not None
 
@@ -44,6 +45,7 @@ def grade(case: dict, text: str, tools: list[dict]) -> dict[str, Any]:
         "not_repeat": not repeat,
         "hint_hit": hint_hit,
         "reason": reason,
+        "parse_error": parsed["error"],
         "calls": calls,
         "passed": passed,
     }

@@ -11,6 +11,9 @@ from .hashing import canonical_json, file_record, sha256_file, sha256_json
 from .tool_schema import validate_call
 
 FIXTURE_NAMES = ("toolcall", "recovery", "notool", "instruct")
+#: A recovery row larger than this is almost certainly a runaway transcript.
+#: The eval prunes whole turns, but a row this large hides its own failure.
+RECOVERY_ROW_BUDGET_BYTES = 262144
 
 
 def _row_count(path: Path) -> int:
@@ -146,10 +149,23 @@ def write_manifest(root: str | Path, out: str | Path | None = None) -> dict[str,
     return payload
 
 
+def _size_stats(sizes: list[int]) -> dict[str, Any]:
+    if not sizes:
+        return {"rows": 0, "p50": 0, "p95": 0, "max": 0}
+    ordered = sorted(sizes)
+    return {
+        "rows": len(ordered),
+        "p50": ordered[len(ordered) // 2],
+        "p95": ordered[min(len(ordered) - 1, int(len(ordered) * 0.95))],
+        "max": ordered[-1],
+    }
+
+
 def lint_fixtures(root: str | Path, tools_path: str | Path | None = None) -> dict[str, Any]:
     base = Path(root)
     p = Path(tools_path) if tools_path else base / "tools.json"
     errors: list[str] = []
+    row_sizes: dict[str, list[int]] = {}
     tools: Any = []
     if p.is_file():
         try:
@@ -172,6 +188,7 @@ def lint_fixtures(root: str | Path, tools_path: str | Path | None = None) -> dic
         for index, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
+            row_sizes.setdefault(name, []).append(len(line.encode("utf-8")))
             try:
                 row = json.loads(line)
             except Exception as exc:
@@ -202,4 +219,16 @@ def lint_fixtures(root: str | Path, tools_path: str | Path | None = None) -> dic
                     ok, reason = validate_call(tool, arguments, tools)
                     if not ok:
                         errors.append(f"{name}.jsonl:{index}: {reason}")
-    return {"ok": not errors, "errors": errors[:100], "error_count": len(errors)}
+    sizes = {name: _size_stats(values) for name, values in row_sizes.items()}
+    recovery = sizes.get("recovery") or {}
+    if int(recovery.get("max") or 0) > RECOVERY_ROW_BUDGET_BYTES:
+        errors.append(
+            f"recovery.jsonl: largest row is {recovery['max']} bytes, over the "
+            f"{RECOVERY_ROW_BUDGET_BYTES}-byte budget"
+        )
+    return {
+        "ok": not errors,
+        "errors": errors[:100],
+        "error_count": len(errors),
+        "sizes": sizes,
+    }

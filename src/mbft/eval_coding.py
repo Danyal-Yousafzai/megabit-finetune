@@ -38,6 +38,7 @@ def run_benchmarks(
     benchmarks = config.get("benchmarks") or {}
     out = Path(out_dir)
     results: dict[str, dict[str, Any]] = {}
+    errors: list[str] = []
     for name, settings in benchmarks.items():
         if not isinstance(settings, dict) or not settings.get("enabled"):
             continue
@@ -66,8 +67,8 @@ def run_benchmarks(
         payload = result.to_dict()
         results[name] = payload
         if not payload.get("available"):
-            raise BenchmarkError(
-                f"benchmark {name} unavailable: {payload.get('error') or 'unknown error'}"
+            errors.append(
+                f"{name}: {payload.get('error') or 'unknown error'}"
             )
     total = sum(int(result.get("total", 0)) for result in results.values())
     passed = sum(int(result.get("passed", 0)) for result in results.values())
@@ -78,4 +79,6 @@ def run_benchmarks(
         "benchmarks": results,
         "config_hash": config_hash({"benchmarks": benchmarks}),
         "enabled": sorted(results),
+        "available": not errors,
+        "errors": errors,
     }

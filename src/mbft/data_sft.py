@@ -147,7 +147,12 @@ def build(
             kept_prefix = prefix
             dropped = 0
             if len(prefix) > budget:
-                head = max(min(protocol.crop_head, budget), 0)
+                crop_head = (
+                    protocol.crop_head
+                    if protocol.crop_head is not None
+                    else budget // 2
+                )
+                head = max(min(crop_head, budget), 0)
                 tail = max(budget - head, 0)
                 kept_prefix = (
                     prefix[:head] + (prefix[-tail:] if tail else [])

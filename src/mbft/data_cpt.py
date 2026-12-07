@@ -351,8 +351,16 @@ def build(
         "coverage": coverage,
         "truncated_rows": truncated_count,
         "max_len": protocol.max_len,
-        "crop_head": protocol.crop_head,
-        "crop_tail": protocol.crop_tail,
+        "crop_head": (
+            protocol.crop_head
+            if protocol.crop_head is not None
+            else protocol.max_len // 2
+        ),
+        "crop_tail": (
+            protocol.crop_tail
+            if protocol.crop_tail is not None
+            else protocol.max_len - protocol.max_len // 2
+        ),
         "per_episode": episodes_report,
         "train_file": train_path.name,
     }

@@ -42,7 +42,7 @@ training:
   out: "runs/cpt"
 
 evaluation:
-  general_legs: ["instruct"]
+  general_legs: ["instruct", "notool"]
   forgetting_tolerance: 2
   decisive_parser: "strict"
   merge_adapter: false

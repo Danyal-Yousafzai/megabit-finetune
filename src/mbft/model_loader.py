@@ -114,6 +114,29 @@ def resolve_attn_with_reason(torch_module: Any, requested: str) -> tuple[Any, st
     raise ModelLoadError(f"unsupported attention implementation: {requested}")
 
 
+def resolve_revision(
+    model: Any, tokenizer: Any, spec: ModelSpec
+) -> tuple[str | None, str]:
+    """Resolve the exact revision actually loaded, and say where it came from."""
+    if spec.revision:
+        return spec.revision, "explicit"
+    config = getattr(model, "config", None)
+    commit = getattr(config, "_commit_hash", None)
+    if commit:
+        return str(commit), "resolved"
+    init_kwargs = getattr(tokenizer, "init_kwargs", None) or {}
+    try:
+        tokenizer_revision = init_kwargs.get("revision")
+    except Exception:
+        tokenizer_revision = None
+    if tokenizer_revision:
+        return str(tokenizer_revision), "resolved"
+    path = Path(spec.model_id)
+    if path.is_dir():
+        return "local:" + tree_digest(sha256_tree(path)), "local"
+    return None, "unknown"
+
+
 def adapter_metadata(adapter_path: str | Path, base_id: str | None = None) -> dict[str, Any]:
     path = Path(adapter_path)
     if not path.is_dir():
@@ -194,12 +217,18 @@ def load_model(spec: ModelSpec) -> LoadedModel:
         except Exception as exc:
             raise ModelLoadError(f"cannot load adapter {spec.adapter_path}: {exc}") from exc
 
+    revision_resolved, revision_source = resolve_revision(model, tokenizer, spec)
     kind = "adapter" if adapter else "base"
     metadata = {
         "kind": kind,
         "id": spec.model_id,
         "revision": spec.revision,
-        "revision_pinned": bool(spec.revision),
+        "revision_requested": spec.revision,
+        "revision_resolved": revision_resolved,
+        "revision_source": revision_source,
+        # A local model is pinned by its tree digest; a hub model counts as
+        # pinned only when a revision was requested explicitly.
+        "revision_pinned": bool(spec.revision) or revision_source == "local",
         "adapter": adapter,
         "dtype": spec.dtype,
         "dtype_requested": spec.dtype,
@@ -213,7 +242,7 @@ def load_model(spec: ModelSpec) -> LoadedModel:
         "lineage": {
             "base_id": spec.lineage_base_id or spec.model_id,
             "base_revision": (
-                spec.lineage_base_revision if spec.lineage_base_id else spec.revision
+                spec.lineage_base_revision if spec.lineage_base_id else revision_resolved
             ),
             "adapter_tree_hash": (adapter or {}).get("tree_hash"),
             "loaded_path": spec.model_id,

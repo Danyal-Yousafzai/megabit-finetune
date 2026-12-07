@@ -116,7 +116,12 @@ python3 -m mbft.cli eval --model runs/cpt/final --base-model Qwen/Qwen3-0.6B-Bas
 python3 -m mbft.cli compare --base build/eval/base/report.json --trained build/eval/trained/report.json --out build/eval/compare.json
 ```
 
-The compare command exits non zero when the reports are not comparable.
+The compare command exits 0 only for `verdict: comparable`. It exits 2 for
+`incomplete` (a required leg was not measured; name it with
+`--allow-unmeasured <leg>` only if that is intentional) and 1 when a gate fails
+or the reports are refused. A dead tool-call instrument is a hard failure, not a
+zero score. Coding benchmarks that are disabled are reported `not_run`, never
+`ok`.
 
 ## 10. Verify a checkpoint
 
@@ -125,7 +130,10 @@ python3 -m mbft.cli verify-run --checkpoint runs/sft/adapter --config configs/sf
 ```
 
 This checks the external checkpoint manifest, the merge when configured, and
-the post training gates. A failed merge is a hard failure, not a warning.
+the post training gates. A failed merge is a hard failure, not a warning. It
+exits 0 only when the run is both free of failures and complete; checks that did
+not run (for example a merge that is not configured, or a pending evaluation)
+are listed in `not_run`. `--allow-incomplete` prints them and still exits 0.
 
 For a full CPT checkpoint use `--checkpoint runs/cpt/final` with
 `--checkpoint-manifest runs/cpt/checkpoint_manifest.json`.
@@ -139,6 +147,39 @@ python3 -m mbft.cli eval --model smoke --arm smoke --fixtures fixtures --out bui
 ```
 
 The report is marked `mode: smoke` and `compare` rejects it.
+
+## Evidence grades and waivers
+
+Every real report is graded:
+
+- `A`: revision pinned, clean tree, safe sandbox, live instruments, every leg
+  measured.
+- `B`: honest gaps, for example coding benchmarks not run.
+- `C`: non-evidence, for example an unsafe sandbox, an unpinned hub model or a
+  dirty tree. `compare --allow-unsafe` can still inspect it; `verify-run` and
+  `select` refuse it.
+- `D`: invalid, including every report from the older schema.
+
+A real eval refuses a dirty tree, an unpinned hub model, or `sandbox: none`
+unless the matching flag is given (`--allow-dirty`, `--allow-unpinned`,
+`--allow-unsafe-execution`). The waiver is recorded in the report; it never
+raises the grade.
+
+## Tool-call diagnostic before a full run
+
+If a tool-call leg reports zero parsed calls, stop and run three cases before
+any full evaluation. The per-case record already carries `raw_excerpt`,
+`generated_tokens`, `finish_reason`, `parse_error` and `truncated`. Check, in
+order:
+
+1. `finish_reason: length` on most cases means the generation cap is too low;
+   raise `protocol.max_new_tokens.toolcall`.
+2. `parse_error: no_tag` with plain prose means the tools were not rendered or
+   the model answered directly; check the prompt and tool list.
+3. `parse_error: invalid_json` or `unclosed_tag` with a visible call means a
+   parser or decode defect; keep the raw excerpt as evidence.
+4. `instrument: dead` in the leg summary means none of the above was fixed;
+   do not compare or verify that run.
 
 ## Free GPU notes
 

@@ -11,7 +11,7 @@ from .errors import ConfigError
 DEFAULT_EVAL_CONFIG: dict[str, Any] = {
     "schema_version": 3,
     "decisive_parser": "strict",
-    "general_legs": ["instruct", "coding"],
+    "general_legs": ["instruct", "notool", "coding"],
     "require_manifest": True,
     "sandbox": "docker",
     "allow_unsafe_execution": False,
@@ -154,3 +154,11 @@ def validate_eval_config(config: dict[str, Any]) -> None:
                 raise ConfigError(f"benchmark {name}.parallel must be a positive integer")
     if sandbox == "none" and not config.get("allow_unsafe_execution"):
         raise ConfigError("sandbox none requires allow_unsafe_execution: true")
+    if sandbox == "none" and any(
+        isinstance(settings, dict) and settings.get("enabled")
+        for settings in benchmarks.values()
+    ):
+        raise ConfigError(
+            "sandbox none cannot run benchmarks: model-generated code needs the "
+            "docker sandbox; disable the benchmarks or use sandbox: docker"
+        )

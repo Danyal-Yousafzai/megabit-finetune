@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from report_factory import make_report
 
 from mbft import report
 from mbft.errors import IntegrityError
@@ -15,7 +16,7 @@ def _leg(**values) -> dict:
 
 
 def _report() -> dict:
-    return {
+    return make_report({
         "schema_version": 3,
         "run_id": "run",
         "mode": "real",
@@ -38,7 +39,7 @@ def _report() -> dict:
         "benchmarks": {"config_hash": "b", "enabled": [], "results": {}},
         "environment": {},
         "legs": {name: _leg() for name in report.LEGS},
-    }
+    }, fill_legs=False)
 
 
 def test_report_rejects_zero_cases_without_status() -> None:

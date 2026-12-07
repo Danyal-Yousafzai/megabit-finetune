@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from report_factory import make_report
 
 from mbft.errors import IntegrityError
 from mbft.report import comparable, validate_report
@@ -11,7 +12,7 @@ def _report() -> dict:
         name: {"total": 10, "passed": 5, "failed": 5}
         for name in ("toolcall", "recovery", "notool", "instruct", "coding")
     }
-    return {
+    return make_report({
         "schema_version": 3,
         "run_id": "run",
         "mode": "real",
@@ -34,7 +35,7 @@ def _report() -> dict:
         "benchmarks": {"config_hash": "b", "enabled": [], "results": {}},
         "environment": {},
         "legs": legs,
-    }
+    })
 
 
 def test_report_rejects_inconsistent_counts() -> None:

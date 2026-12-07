@@ -12,8 +12,21 @@ from . import eval_coding, eval_instruct, eval_notool, eval_recovery, eval_toolc
 from .errors import ComparisonError, IntegrityError
 from .fixtures import fixture_metadata, tools_metadata
 from .hashing import sha256_file, sha256_json, sha256_text, sha256_tree, tree_digest
-from .protocol import TAG_CLOSE, TAG_OPEN, Protocol
-from .report import COMPARABILITY_KEYS, LEGS, validate_report
+from .protocol import (
+    TAG_CLOSE,
+    TAG_OPEN,
+    Protocol,
+    crop_ids,
+    decode_generation,
+    plan_context,
+)
+from .report import (
+    COMPARABILITY_KEYS,
+    LEGS,
+    SCHEMA_VERSION,
+    classify_evidence,
+    validate_report,
+)
 
 BENCHMARK_LEGS = ("evalplus", "livecodebench")
 DEFAULT_SYSTEM = (
@@ -139,6 +152,7 @@ class TransformersModel:
         )
         self._protocol = protocol
         self.metadata = self._loaded.metadata
+        self.last_generation: dict[str, Any] = {}
 
     def generate(
         self,
@@ -149,8 +163,27 @@ class TransformersModel:
     ) -> str:
         import torch
 
-        ids = self._tokenizer.render_ids(messages, tools, add_generation_prompt=True)
-        ids, _ = self._protocol_crop(ids)
+        leg = str((case or {}).get("kind") or (case or {}).get("leg") or "toolcall")
+        policy = (self._protocol.context_policy or {}).get(leg, "head_tail")
+
+        def render_length(rows: list[dict]) -> int:
+            return len(self._tokenizer.render_ids(rows, tools, add_generation_prompt=True))
+
+        plan = plan_context(messages, render_length, self._protocol.max_len, policy)
+        if plan["overflow"] and policy == "recent_turns":
+            raise IntegrityError(
+                f"context overflow for {leg}: {plan['final_tokens']} tokens "
+                f"over budget {self._protocol.max_len}"
+            )
+        ids = self._tokenizer.render_ids(
+            plan["messages"], tools, add_generation_prompt=True
+        )
+        ids, cropped = crop_ids(
+            ids,
+            self._protocol.max_len,
+            self._protocol.crop_head,
+            self._protocol.crop_tail,
+        )
         tensor = torch.tensor([ids], device=self._model.device)
         with torch.no_grad():
             out = self._model.generate(
@@ -160,21 +193,23 @@ class TransformersModel:
                 pad_token_id=self._tokenizer.pad_id,
                 eos_token_id=self._tokenizer.eos_id,
             )
-        generated = out[0][len(ids) :]
-        decoded = self._tokenizer._tok.decode(generated, skip_special_tokens=True)
-        if not isinstance(decoded, str):
-            raise IntegrityError("tokenizer returned a non-string decode result")
-        return decoded
-
-    def _protocol_crop(self, ids: list[int]) -> tuple[list[int], int]:
-        from .protocol import crop_ids
-
-        return crop_ids(
-            ids,
-            self._protocol.max_len,
-            self._protocol.crop_head,
-            self._protocol.crop_tail,
+        generated = out[0][len(ids) :].tolist()
+        decoded = decode_generation(
+            self._tokenizer._tok,
+            generated,
+            eos_id=self._tokenizer.eos_id,
+            max_new_tokens=max_new_tokens,
         )
+        self.last_generation = {
+            **decoded,
+            "context": {
+                "policy": policy,
+                "dropped_messages": plan["dropped_messages"],
+                "dropped_tokens": plan["dropped_tokens"] + cropped,
+                "truncated_content": plan["truncated_content"],
+            },
+        }
+        return str(decoded["text"])
 
 
 def load_fixtures(fixtures_dir: str | Path) -> dict[str, list[dict]]:
@@ -225,21 +260,49 @@ def _prepared_case(case: dict, protocol: Protocol, **extra: Any) -> dict:
     return dict(case, parser_mode=protocol.parser_mode, **extra)
 
 
-def _summarize(results: list[dict]) -> dict[str, Any]:
+def _summarize(results: list[dict], leg: str | None = None) -> dict[str, Any]:
     total = len(results)
     passed = sum(1 for r in results if r.get("passed"))
+    calls = sum(len(r.get("calls") or []) for r in results)
+    cases_with_calls = sum(1 for r in results if r.get("calls"))
+    malformed = sum(1 for r in results if r.get("parse_error"))
+    truncated = sum(1 for r in results if r.get("truncated"))
     summary: dict[str, Any] = {
         "total": total,
         "passed": passed,
         "failed": total - passed,
+        "cases_with_calls": cases_with_calls,
+        "emitted_calls": calls,
+        "malformed": malformed,
+        "truncated": truncated,
         "failures": [r for r in results if not r.get("passed")][:50],
     }
+    if leg in ("toolcall", "recovery"):
+        if cases_with_calls:
+            summary["instrument"] = "partial" if (malformed or truncated) else "live"
+        else:
+            summary["instrument"] = "dead"
     if total:
         summary["status"] = "ran"
     else:
         summary["status"] = "not_run"
         summary.setdefault("reason", "no_cases")
     return summary
+
+
+def _with_generation_meta(model: Model, text: str, result: dict) -> dict:
+    meta = getattr(model, "last_generation", None) or {}
+    if isinstance(meta, dict):
+        for key in ("generated_tokens", "finish_reason"):
+            if key in meta:
+                result[key] = meta[key]
+        if meta.get("finish_reason") == "length":
+            result["truncated"] = True
+        if isinstance(meta.get("context"), dict):
+            result["context"] = meta["context"]
+    if not result.get("calls"):
+        result["raw_excerpt"] = text[:240] + ("..." if len(text) > 240 else "")
+    return result
 
 
 def _limit(cases: list[dict], max_cases: int | None) -> list[dict]:
@@ -270,12 +333,14 @@ def run_legs(
 
     toolcall_results = []
     for raw_case in _limit(fixtures.get("toolcall", []), max_cases):
-        case = _prepared_case(raw_case, protocol)
+        case = _prepared_case(raw_case, protocol, kind="toolcall")
         case_tools = _selected_tools(case, tools)
         messages = _messages_for(case, system)
         text = model.generate(messages, case_tools, protocol.max_new_tokens["toolcall"], case)
-        toolcall_results.append(eval_toolcall.grade(case, text, case_tools))
-    legs["toolcall"] = _summarize(toolcall_results)
+        toolcall_results.append(
+            _with_generation_meta(model, text, eval_toolcall.grade(case, text, case_tools))
+        )
+    legs["toolcall"] = _summarize(toolcall_results, "toolcall")
 
     recovery_results = []
     for raw_case in _limit(fixtures.get("recovery", []), max_cases):
@@ -283,8 +348,10 @@ def run_legs(
         case_tools = _selected_tools(case, tools)
         messages = case.get("messages") or [{"role": "user", "content": case["prompt"]}]
         text = model.generate(messages, case_tools, protocol.max_new_tokens["recovery"], case)
-        recovery_results.append(eval_recovery.grade(case, text, case_tools))
-    legs["recovery"] = _summarize(recovery_results)
+        recovery_results.append(
+            _with_generation_meta(model, text, eval_recovery.grade(case, text, case_tools))
+        )
+    legs["recovery"] = _summarize(recovery_results, "recovery")
 
     notool_results = []
     for raw_case in _limit(fixtures.get("notool", []), max_cases):
@@ -300,8 +367,8 @@ def run_legs(
         result = eval_notool.grade(case, text, empty_tools)
         if "no_call" not in result:
             raise IntegrityError("no-tool grade must report no_call")
-        notool_results.append(result)
-    legs["notool"] = _summarize(notool_results)
+        notool_results.append(_with_generation_meta(model, text, result))
+    legs["notool"] = _summarize(notool_results, "notool")
 
     instruct_results = []
     for raw_case in _limit(fixtures.get("instruct", []), max_cases):
@@ -309,8 +376,10 @@ def run_legs(
         case_tools = _selected_tools(case, tools)
         messages = _messages_for(case, system)
         text = model.generate(messages, case_tools, protocol.max_new_tokens["instruct"], case)
-        instruct_results.append(eval_instruct.grade(case, text, case_tools))
-    legs["instruct"] = _summarize(instruct_results)
+        instruct_results.append(
+            _with_generation_meta(model, text, eval_instruct.grade(case, text, case_tools))
+        )
+    legs["instruct"] = _summarize(instruct_results, "instruct")
 
     return legs
 
@@ -357,28 +426,48 @@ def _coding_leg(
         raise IntegrityError("benchmark model path is required when benchmarks are enabled")
     if not out_dir:
         raise IntegrityError("benchmark output directory is required")
-    if benchmark_runner is not None:
-        result = benchmark_runner(
-            coding_config,
-            model_path=benchmark_model_path,
-            out_dir=out_dir,
-            sandbox=sandbox,
-            allow_unsafe=allow_unsafe,
-        )
-    else:
-        result = eval_coding.run_benchmarks(
-            coding_config or {},
-            model_path=benchmark_model_path,
-            out_dir=out_dir,
-            sandbox=sandbox,
-            allow_unsafe=allow_unsafe,
-        )
+    try:
+        if benchmark_runner is not None:
+            result = benchmark_runner(
+                coding_config,
+                model_path=benchmark_model_path,
+                out_dir=out_dir,
+                sandbox=sandbox,
+                allow_unsafe=allow_unsafe,
+            )
+        else:
+            result = eval_coding.run_benchmarks(
+                coding_config or {},
+                model_path=benchmark_model_path,
+                out_dir=out_dir,
+                sandbox=sandbox,
+                allow_unsafe=allow_unsafe,
+            )
+    except Exception as exc:  # noqa: BLE001 - a benchmark failure is a recorded leg, not a crash
+        return {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "status": "not_run",
+            "available": False,
+            "skipped": False,
+            "reason": f"benchmark_error: {exc}",
+            "benchmarks": {},
+            "enabled": sorted(enabled),
+            "config_hash": eval_coding.config_hash({"benchmarks": benchmarks}),
+        }
+    errors = list(result.get("errors") or [])
     status = "ran" if result.get("total") else "not_run"
-    payload = {**result, "status": status, "available": True, "skipped": False}
-    if status == "ran":
+    payload = {
+        **result,
+        "status": status,
+        "available": bool(result.get("available", not errors)),
+        "skipped": False,
+    }
+    if status == "ran" and not errors:
         payload["reason"] = None
     else:
-        payload.setdefault("reason", "benchmark run produced no cases")
+        payload["reason"] = "; ".join(errors) or "benchmark run produced no cases"
     return payload
 
 
@@ -401,6 +490,7 @@ def run(
     allow_unsafe: bool = False,
     max_cases: int | None = None,
     benchmark_runner: Any | None = None,
+    environment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if mode not in ("real", "smoke"):
         raise IntegrityError("mode must be real or smoke")
@@ -452,8 +542,16 @@ def run(
         "allow_unsafe": allow_unsafe,
         "benchmark_model_hash": _path_evidence(benchmark_model_path),
     }
+    environment = environment or {}
+    evidence = classify_evidence(
+        model=model_meta,
+        comparability=comparability,
+        legs=legs,
+        benchmarks=benchmarks,
+        environment=environment,
+    )
     report = {
-        "schema_version": 3,
+        "schema_version": SCHEMA_VERSION,
         "run_id": f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{arm}",
         "when": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "mode": mode,
@@ -466,7 +564,8 @@ def run(
         "tools": tools_meta,
         "benchmarks": benchmarks,
         "benchmarks_hash": benchmarks["config_hash"],
-        "environment": {},
+        "environment": environment,
+        "evidence": evidence,
         "legs": legs,
         "logs": {},
     }
@@ -495,6 +594,7 @@ def evaluate_path(
     out_dir: str | Path | None = None,
     sandbox: str = "docker",
     allow_unsafe: bool = False,
+    environment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate a real saved model or adapter with the same harness."""
 
@@ -530,23 +630,91 @@ def evaluate_path(
         out_dir=out_dir,
         sandbox=sandbox,
         allow_unsafe=allow_unsafe,
+        environment=environment,
     )
 
 
-def _gate(name: str, ok: bool, detail: Any) -> dict[str, Any]:
-    return {"name": name, "ok": ok, "detail": detail}
+def _gate(
+    name: str,
+    ok: bool | None,
+    detail: Any,
+    *,
+    required: bool = True,
+    status: str | None = None,
+) -> dict[str, Any]:
+    if status is None:
+        status = "pass" if ok else "fail"
+    if status not in ("pass", "fail", "not_run"):
+        raise ValueError(f"unknown gate status {status!r}")
+    return {
+        "name": name,
+        "required": required,
+        "status": status,
+        "ok": ok if status in ("pass", "fail") else None,
+        "detail": detail,
+    }
 
 
-def _leg_ready(leg: dict[str, Any]) -> bool:
-    return not leg.get("skipped") and leg.get("available", True) is not False
+def _leg_measured(leg: dict[str, Any]) -> bool:
+    if leg.get("status") != "ran":
+        return False
+    if int(leg.get("total") or 0) > 0:
+        return True
+    return bool(leg.get("benchmarks"))
 
 
-def compare(base: dict[str, Any], trained: dict[str, Any]) -> dict[str, Any]:
-    validate_report(base)
-    validate_report(trained)
+def _leg_counts(leg: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "status": leg.get("status"),
+        "total": leg.get("total"),
+        "passed": leg.get("passed"),
+        "emitted_calls": leg.get("emitted_calls"),
+        "instrument": leg.get("instrument"),
+        "reason": leg.get("reason"),
+    }
+
+
+def compare(
+    base: dict[str, Any],
+    trained: dict[str, Any],
+    *,
+    allow_unsafe: bool = False,
+    allow_unmeasured: tuple[str, ...] | list[str] = (),
+    allow_legacy: bool = False,
+) -> dict[str, Any]:
+    validate_report(base, allow_legacy=allow_legacy)
+    validate_report(trained, allow_legacy=allow_legacy)
+    allowed = set(allow_unmeasured)
     gates: list[dict[str, Any]] = []
     for label, report in (("base", base), ("trained", trained)):
         gates.append(_gate(f"{label}.mode", report.get("mode") == "real", report.get("mode")))
+        grade = ((report.get("evidence") or {}).get("grade")) or "D"
+        detail = {
+            "grade": grade,
+            "waivers": (report.get("evidence") or {}).get("waivers"),
+        }
+        blocking = set(detail["waivers"] or []) & {
+            "unsafe_execution",
+            "unpinned_revision",
+            "dirty_tree",
+        }
+        if grade == "D" and allow_legacy:
+            gates.append(
+                _gate(f"{label}.evidence", None, detail, status="not_run")
+            )
+        else:
+            gates.append(
+                _gate(
+                    f"{label}.evidence",
+                    grade in ("A", "B")
+                    or (
+                        allow_unsafe
+                        and grade == "C"
+                        and blocking == {"unsafe_execution"}
+                    ),
+                    detail,
+                )
+            )
     gates.append(
         _gate(
             "protocol",
@@ -624,17 +792,24 @@ def compare(base: dict[str, Any], trained: dict[str, Any]) -> dict[str, Any]:
                 {"base": base_cmp.get(key), "trained": trained_cmp.get(key)},
             )
         )
+    benchmarks_enabled = sorted(
+        set(base_bench.get("enabled") or []) | set(trained_bench.get("enabled") or [])
+    )
     for name in BENCHMARK_LEGS:
         b = (base_bench.get("results") or {}).get(name)
         t = (trained_bench.get("results") or {}).get(name)
-        if b is None and t is None:
+        if name not in benchmarks_enabled and b is None and t is None:
             continue
         if b is None or t is None:
             gates.append(
                 _gate(
                     f"benchmark.{name}",
                     False,
-                    {"base": (b or {}).get("fingerprint"), "trained": (t or {}).get("fingerprint")},
+                    {
+                        "base": (b or {}).get("fingerprint"),
+                        "trained": (t or {}).get("fingerprint"),
+                        "reason": "enabled benchmark has no result for one arm",
+                    },
                 )
             )
             continue
@@ -645,30 +820,95 @@ def compare(base: dict[str, Any], trained: dict[str, Any]) -> dict[str, Any]:
                 and t.get("available") is True
                 and b.get("fingerprint") == t.get("fingerprint"),
                 {
-                    "base": (b or {}).get("fingerprint"),
-                    "trained": (t or {}).get("fingerprint"),
+                    "base": {
+                        "available": b.get("available"),
+                        "fingerprint": b.get("fingerprint"),
+                        "error": b.get("error"),
+                    },
+                    "trained": {
+                        "available": t.get("available"),
+                        "fingerprint": t.get("fingerprint"),
+                        "error": t.get("error"),
+                    },
                 },
             )
         )
-    benchmarks_enabled = sorted(base_bench.get("enabled") or [])
+    unmeasured: list[str] = []
     for name in LEGS:
         b = (base.get("legs") or {}).get(name) or {}
         t = (trained.get("legs") or {}).get(name) or {}
-        if name == "coding" and not benchmarks_enabled:
-            ok = b.get("skipped") is True and t.get("skipped") is True
-        else:
-            ok = _leg_ready(b) and _leg_ready(t)
+        coding_not_required = name == "coding" and not benchmarks_enabled
+        b_ok = _leg_measured(b)
+        t_ok = _leg_measured(t)
+        if coding_not_required and not b_ok and not t_ok:
+            gates.append(
+                _gate(
+                    f"leg.{name}",
+                    None,
+                    {"base": _leg_counts(b), "trained": _leg_counts(t)},
+                    required=False,
+                    status="not_run",
+                )
+            )
+            unmeasured.append(name)
+            continue
+        if not b_ok and not t_ok:
+            gates.append(
+                _gate(
+                    f"leg.{name}",
+                    None,
+                    {"base": _leg_counts(b), "trained": _leg_counts(t)},
+                    status="not_run",
+                )
+            )
+            continue
+        if not (b_ok and t_ok):
+            gates.append(
+                _gate(
+                    f"leg.{name}",
+                    False,
+                    {
+                        "base": _leg_counts(b),
+                        "trained": _leg_counts(t),
+                        "reason": "leg measured in one arm only",
+                    },
+                )
+            )
+            continue
+        if name in ("toolcall", "recovery"):
+            emitted = int(b.get("emitted_calls") or 0) + int(t.get("emitted_calls") or 0)
+            if emitted == 0:
+                gates.append(
+                    _gate(
+                        f"leg.{name}.instrument",
+                        False,
+                        {
+                            "base": _leg_counts(b),
+                            "trained": _leg_counts(t),
+                            "reason": "instrument_dead",
+                        },
+                    )
+                )
+                continue
         gates.append(
             _gate(
                 f"leg.{name}",
-                ok,
-                {"base": b.get("reason"), "trained": t.get("reason")},
+                True,
+                {"base": _leg_counts(b), "trained": _leg_counts(t)},
             )
         )
-    failures = [gate for gate in gates if not gate["ok"]]
+    failures = [gate for gate in gates if gate["status"] == "fail"]
     if failures:
         details = "; ".join(f"{gate['name']}: {gate['detail']}" for gate in failures)
         raise ComparisonError(f"reports are not comparable: {details}")
+    incomplete = [
+        gate["name"]
+        for gate in gates
+        if gate["status"] == "not_run"
+        and gate["required"]
+        and gate["name"] not in allowed
+        and gate["name"].removeprefix("leg.") not in allowed
+    ]
     deltas: dict[str, Any] = {}
     for name in LEGS:
         b = (base.get("legs") or {}).get(name) or {}
@@ -694,8 +934,11 @@ def compare(base: dict[str, Any], trained: dict[str, Any]) -> dict[str, Any]:
                     "trained": tv,
                     "delta": tv - bv,
                 }
+    verdict = "incomplete" if incomplete else "comparable"
     return {
-        "comparable": True,
+        "comparable": verdict == "comparable",
+        "verdict": verdict,
+        "unmeasured": incomplete,
         "protocol_hash": base["protocol_hash"],
         "gates": gates,
         "deltas": deltas,

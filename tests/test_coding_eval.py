@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from report_factory import make_report
 
 from mbft import eval_coding
 from mbft.errors import BenchmarkError, ComparisonError
@@ -21,7 +22,7 @@ def _report(protocol_hash: str) -> dict:
         "reason": "no_enabled_benchmarks",
         "benchmarks": {},
     }
-    return {
+    return make_report({
         "schema_version": 3,
         "run_id": "run",
         "mode": "real",
@@ -49,7 +50,7 @@ def _report(protocol_hash: str) -> dict:
         "benchmarks": {"config_hash": "bench", "enabled": [], "results": {}},
         "environment": {"python": "3.10"},
         "legs": legs,
-    }
+    })
 
 CONFIG = {
     "benchmarks": {

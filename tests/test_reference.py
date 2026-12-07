@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from report_factory import make_report
 
 from mbft.errors import IntegrityError
 from mbft.reference import compare_external, load_reference, validate_external_reference
@@ -65,7 +66,7 @@ def _report(metric: float | None = 40.0) -> dict:
             }
         },
     }
-    return {
+    return make_report({
         "schema_version": 3,
         "run_id": "run",
         "mode": "real",
@@ -88,7 +89,7 @@ def _report(metric: float | None = 40.0) -> dict:
         "benchmarks": {"config_hash": "b", "enabled": ["evalplus"], "results": {}},
         "environment": {},
         "legs": legs,
-    }
+    })
 
 
 def test_load_reference(tmp_path: Path) -> None:

@@ -87,16 +87,12 @@ def main(argv: list[str] | None = None) -> int:
                 "labels": row["labels"],
             }
 
+    from .train_common import collate_rows
+
     def collate(batch: list[dict]) -> dict:
         pad = tokenizer.pad_token_id or tokenizer.eos_token_id
-        width = max(len(row["input_ids"]) for row in batch)
-        ids = [row["input_ids"] + [pad] * (width - len(row["input_ids"])) for row in batch]
-        labels = [row["labels"] + [-100] * (width - len(row["labels"])) for row in batch]
-        return {
-            "input_ids": torch.tensor(ids),
-            "attention_mask": torch.tensor([[1] * len(r["input_ids"]) for r in batch]),
-            "labels": torch.tensor(labels),
-        }
+        rows = collate_rows(batch, int(pad))
+        return {key: torch.tensor(value) for key, value in rows.items()}
 
     from .model_loader import (
         resolve_attn_with_reason,
@@ -105,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     model_cfg = config.get("model") or {}
+    from .train_common import check_protocol_model
+
+    check_protocol_model(model_cfg, config.get("protocol") or {})
     revision = model_cfg.get("revision")
     trust_remote_code = bool(model_cfg.get("trust_remote_code", False))
     local_files_only = bool(model_cfg.get("local_files_only", False))
@@ -121,6 +120,8 @@ def main(argv: list[str] | None = None) -> int:
         "attn_resolved": attn,
         "attn_downgrade_reason": attn_reason,
         "gradient_checkpointing": gradient_checkpointing,
+        "gradient_checkpointing_kwargs": {"use_reentrant": False},
+        "use_cache": not gradient_checkpointing,
         "optimizer": "adamw_torch",
         "optimizer_state_dtype": "float32",
         "batch_size": int(training["batch_size"]),
@@ -146,20 +147,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     model.to(device)
     training = config["training"]
+    if gradient_checkpointing:
+        model_config = getattr(model, "config", None)
+        if model_config is not None:
+            model_config.use_cache = False
+    from .train_common import training_argument_kwargs
+
     args_obj = TrainingArguments(
-        output_dir=str(out),
-        learning_rate=float(training["learning_rate"]),
-        num_train_epochs=int(training["epochs"]),
-        per_device_train_batch_size=int(training["batch_size"]),
-        gradient_accumulation_steps=int(training["gradient_accumulation"]),
-        seed=int(training["seed"]),
-        max_grad_norm=float(training["max_grad_norm"]),
-        save_strategy=training["save_strategy"],
-        logging_steps=int(training["logging_steps"]),
-        report_to=[],
-        bf16=dtype == torch.bfloat16,
-        fp16=dtype == torch.float16,
-        gradient_checkpointing=gradient_checkpointing,
+        **training_argument_kwargs(
+            training, str(dtype).replace("torch.", ""), str(out)
+        )
     )
     trainer = Trainer(
         model=model,

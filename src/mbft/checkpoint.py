@@ -8,7 +8,7 @@ from typing import Any
 
 from .errors import IntegrityError
 from .hashing import sha256_file, sha256_tree, tree_digest
-from .report import comparable, validate_report
+from .report import LEGS, comparable, validate_report
 from .report import read_report as _read_report
 
 
@@ -185,23 +185,55 @@ def forgetting_check(
     legs: list[str],
     max_drop: int,
 ) -> dict[str, Any]:
-    """Check that general-capability legs did not regress beyond a bound."""
-    drops = {}
+    """Check that general-capability legs did not regress beyond a bound.
+
+    A leg that is missing or did not run in either report is a failure, not a
+    zero drop: absence of a measurement is never evidence of no forgetting.
+    """
+    if not legs:
+        return {
+            "ok": False,
+            "status": "not_configured",
+            "reason": "general_legs is empty",
+            "tolerance": max_drop,
+            "max_drop": max_drop,
+            "worst_drop": None,
+            "legs": {},
+        }
+    drops: dict[str, Any] = {}
+    missing: list[str] = []
     for leg in legs:
-        b = base_report["legs"].get(leg, {}).get("passed", 0)
-        t = trained_report["legs"].get(leg, {}).get("passed", 0)
-        drops[leg] = {"base": b, "trained": t, "drop": b - t}
-    worst = max((v["drop"] for v in drops.values()), default=0)
+        b_leg = (base_report.get("legs") or {}).get(leg)
+        t_leg = (trained_report.get("legs") or {}).get(leg)
+        if (
+            not isinstance(b_leg, dict)
+            or not isinstance(t_leg, dict)
+            or b_leg.get("status", "ran") != "ran"
+            or t_leg.get("status", "ran") != "ran"
+        ):
+            missing.append(leg)
+            drops[leg] = {"base": None, "trained": None, "drop": None, "status": "not_run"}
+            continue
+        b = int(b_leg.get("passed") or 0)
+        t = int(t_leg.get("passed") or 0)
+        drops[leg] = {"base": b, "trained": t, "drop": b - t, "status": "ran"}
+    worst = max(
+        (value["drop"] for value in drops.values() if value["drop"] is not None),
+        default=None,
+    )
     return {
-        "ok": worst <= max_drop,
+        "ok": not missing and worst is not None and worst <= max_drop,
+        "status": "checked" if not missing else "incomplete",
+        "missing": missing,
+        "tolerance": max_drop,
         "max_drop": max_drop,
         "worst_drop": worst,
         "legs": drops,
     }
 
 
-def load_report(path: str | Path) -> dict[str, Any]:
-    return _read_report(path)
+def load_report(path: str | Path, *, allow_legacy: bool = False) -> dict[str, Any]:
+    return _read_report(path, allow_legacy=allow_legacy)
 
 
 def write_verification(out_dir: str | Path, record: dict[str, Any]) -> Path:
@@ -242,8 +274,9 @@ def run_postchecks(
             "error": "external checkpoint manifest is required",
         }
 
-    evidence: dict[str, Any] = {"ok": True, "status": "none"}
+    evidence: dict[str, Any] = {"ok": None, "status": "not_run"}
     provided = {"base_report": base_report, "eval_report": eval_report}
+    checked = 0
     for name, candidate in provided.items():
         if candidate is None:
             continue
@@ -251,6 +284,13 @@ def run_postchecks(
             validate_report(candidate)
             if candidate.get("mode") != "real":
                 raise IntegrityError(f"{name} must be a real report")
+            grade = ((candidate.get("evidence") or {}).get("grade")) or "D"
+            if grade not in ("A", "B"):
+                raise IntegrityError(
+                    f"{name} is evidence grade {grade}: unsafe, unpinned or dirty "
+                    "reports cannot verify a checkpoint"
+                )
+            checked += 1
         except Exception as exc:
             evidence = {
                 "ok": False,
@@ -259,9 +299,12 @@ def run_postchecks(
                 "error": str(exc),
             }
             break
+    else:
+        if checked:
+            evidence = {"ok": True, "status": "checked", "reports": checked}
 
     merge: dict[str, Any] = {
-        "ok": True,
+        "ok": None,
         "status": "not_applicable",
         "reason": "adapter_merge_not_configured",
     }
@@ -311,47 +354,87 @@ def run_postchecks(
                 }
 
     forgetting: dict[str, Any] = {
-        "ok": True,
+        "ok": None,
         "status": "not_applicable",
         "reason": "no_base_or_trained_report",
     }
     if base_report and eval_report:
+        configured = list(evaluation.get("general_legs") or [])
         forgetting = forgetting_check(
             base_report,
             eval_report,
-            list(evaluation.get("general_legs") or []),
+            configured,
             int(evaluation.get("forgetting_tolerance") or 0),
         )
-        forgetting["status"] = "checked"
+        measured = {
+            name
+            for name in LEGS
+            if name not in ("toolcall", "recovery")
+            and (
+                ((base_report.get("legs") or {}).get(name) or {}).get("status", "ran")
+                == "ran"
+                or ((eval_report.get("legs") or {}).get(name) or {}).get("status", "ran")
+                == "ran"
+            )
+        }
+        unchecked = sorted(measured - set(configured))
+        forgetting["unchecked"] = unchecked
+        if unchecked:
+            forgetting["ok"] = False
+            forgetting["status"] = "incomplete"
+            forgetting["reason"] = "general legs ran but were not checked"
 
     requires_eval = bool(evaluation.get("selection_requires_eval", True))
     if not eval_report and allow_pending:
         selection = {
-            "ok": True,
+            "ok": None,
             "status": "pending",
             "basis": "none",
             "requires_eval": requires_eval,
             "train_loss_used": False,
         }
+    elif eval_report:
+        selection = {
+            "ok": True,
+            "status": "checked",
+            "basis": "evaluation",
+            "requires_eval": requires_eval,
+            "train_loss_used": False,
+        }
     else:
         selection = {
-            "ok": bool(eval_report) or not requires_eval,
-            "status": "checked" if eval_report else "none",
-            "basis": "evaluation" if eval_report else "none",
+            "ok": None if requires_eval else True,
+            "status": "not_run",
+            "basis": "none",
             "requires_eval": requires_eval,
             "train_loss_used": False,
         }
 
-    record = {
+    parts = {
         "checkpoint": checkpoint,
         "evidence": evidence,
         "merge": merge,
         "forgetting": forgetting,
         "selection": selection,
-        "ok": all(
-            part.get("ok", True)
-            for part in (checkpoint, evidence, merge, forgetting, selection)
+    }
+    required = {"checkpoint"}
+    if evaluation.get("merge_adapter"):
+        required.add("merge")
+    if base_report and eval_report:
+        required.add("forgetting")
+    if requires_eval:
+        required.add("selection")
+    record = {
+        **parts,
+        "required": sorted(required),
+        "not_run": sorted(
+            name
+            for name, part in parts.items()
+            if part.get("ok") is None
+            or part.get("status") in ("not_run", "not_applicable", "pending")
         ),
+        "ok": all(part.get("ok") is not False for part in parts.values()),
+        "complete": all(parts[name].get("ok") is True for name in required),
     }
     write_verification(checkpoint_dir.parent, record)
     return record
@@ -377,6 +460,17 @@ def select_checkpoint(
         validate_report(report)
         if report.get("mode") != "real":
             raise ValueError("selection requires real reports")
+        grade = ((report.get("evidence") or {}).get("grade")) or "D"
+        if grade not in ("A", "B"):
+            raise ValueError(
+                f"selection requires evidence grade A or B, got {grade}"
+            )
+        for leg_name in ("toolcall", "recovery"):
+            leg = (report.get("legs") or {}).get(leg_name) or {}
+            if leg.get("instrument") == "dead":
+                raise ValueError(
+                    f"selection refuses a dead instrument: {leg_name}"
+                )
 
     reference = candidates[0]["eval_report"]
     for candidate in candidates[1:]:

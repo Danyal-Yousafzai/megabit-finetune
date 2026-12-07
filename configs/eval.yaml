@@ -6,6 +6,7 @@ evaluation:
   allow_unsafe_execution: false
   general_legs:
     - "instruct"
+    - "notool"
     - "coding"
   benchmarks:
     evalplus:

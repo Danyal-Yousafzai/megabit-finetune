@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import subprocess
 import sys
@@ -84,7 +85,7 @@ def _load_tools(path: str | Path) -> list[dict]:
 def _eval(args: argparse.Namespace) -> int:
     from .doctor import run_doctor
     from .eval_run import DEFAULT_SYSTEM, StubModel, TransformersModel, load_fixtures, run
-    from .provenance import environment
+    from .provenance import environment, git_refusal, revision_refusal
 
     config = load_eval_config(
         args.eval_config,
@@ -100,6 +101,26 @@ def _eval(args: argparse.Namespace) -> int:
     mode = "smoke" if args.smoke else "real"
     if mode == "real" and not args.model:
         raise MBFTError("--model is required for real evaluation")
+
+    sandbox_backend = str(config.get("sandbox"))
+    allow_unsafe = sandbox_backend == "none" and bool(
+        config.get("allow_unsafe_execution")
+    )
+    environment_meta = environment(REPO_ROOT)
+    if mode == "real":
+        refusal = git_refusal(environment_meta.get("git"), allow_dirty=args.allow_dirty)
+        if refusal:
+            raise MBFTError(refusal)
+        refusal = revision_refusal(
+            str(args.model), args.revision, allow_unpinned=args.allow_unpinned
+        )
+        if refusal:
+            raise MBFTError(refusal)
+        if str(config.get("sandbox")) == "none" and not args.allow_unsafe_execution:
+            raise MBFTError(
+                "sandbox none runs model-generated code locally: pass "
+                "--allow-unsafe-execution to record the waiver, or use docker"
+            )
     fixture_root = Path(args.fixtures)
     tools_path = Path(args.tools) if args.tools else fixture_root / "tools.json"
     meta = fixture_metadata(fixture_root, tools_path)
@@ -108,12 +129,23 @@ def _eval(args: argparse.Namespace) -> int:
             "fixture manifest is missing or invalid: " + "; ".join(meta["errors"])
         )
     tools = _load_tools(tools_path)
-    protocol = Protocol.from_yaml(args.protocol) if args.protocol else Protocol()
+    if args.protocol:
+        protocol = Protocol.from_yaml(args.protocol)
+    else:
+        protocol = Protocol.from_dict(config.get("protocol") or {})
+    lineage_id = args.base_model or args.model
+    values = protocol.to_dict()
+    if values.get("model_id") is None:
+        values["model_id"] = lineage_id
+    elif values["model_id"] not in {args.model, lineage_id}:
+        raise MBFTError(
+            f"protocol.model_id {values['model_id']!r} does not match the "
+            f"served model lineage {sorted({args.model, lineage_id})}"
+        )
     decisive = config.get("decisive_parser")
     if decisive:
-        values = protocol.to_dict()
         values["parser_mode"] = decisive
-        protocol = Protocol.from_dict(values)
+    protocol = Protocol.from_dict(values)
     if args.system:
         system = Path(args.system).read_text(encoding="utf-8")
     else:
@@ -198,11 +230,11 @@ def _eval(args: argparse.Namespace) -> int:
         coding_config=config,
         benchmark_model_path=benchmark_model_path,
         out_dir=out / "benchmarks",
-        sandbox=str(config.get("sandbox")),
-        allow_unsafe=bool(config.get("allow_unsafe_execution")),
+        sandbox=sandbox_backend,
+        allow_unsafe=allow_unsafe,
         max_cases=config.get("max_cases"),
+        environment=environment_meta,
     )
-    report["environment"] = environment(REPO_ROOT)
     path = write_report(out / "report.json", report)
     (out / "summary.md").write_text(summary_markdown(report) + "\n", encoding="utf-8")
     print(
@@ -221,9 +253,15 @@ def _eval(args: argparse.Namespace) -> int:
 def _compare(args: argparse.Namespace) -> int:
     from .eval_run import compare
 
-    base = read_report(args.base)
-    trained = read_report(args.trained)
-    result = compare(base, trained)
+    base = read_report(args.base, allow_legacy=args.allow_legacy)
+    trained = read_report(args.trained, allow_legacy=args.allow_legacy)
+    result = compare(
+        base,
+        trained,
+        allow_unsafe=args.allow_unsafe,
+        allow_unmeasured=args.allow_unmeasured,
+        allow_legacy=args.allow_legacy,
+    )
     if args.out:
         target = Path(args.out)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -232,7 +270,7 @@ def _compare(args: argparse.Namespace) -> int:
             summary_markdown(trained, result) + "\n", encoding="utf-8"
         )
     print(json.dumps(result, indent=2))
-    return 0
+    return 0 if result["verdict"] == "comparable" else 2
 
 
 def _compare_reference(args: argparse.Namespace) -> int:
@@ -277,15 +315,18 @@ def _verify_run(args: argparse.Namespace) -> int:
 
     from .checkpoint import load_report, run_postchecks
     from .eval_run import DEFAULT_SYSTEM, evaluate_path
+    from .provenance import environment
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8")) or {}
     evaluation = config.get("evaluation") or {}
     base_path = args.base_report or evaluation.get("base_report")
     base_report = (
-        load_report(base_path) if base_path and Path(base_path).is_file() else None
+        load_report(base_path, allow_legacy=args.allow_legacy)
+        if base_path and Path(base_path).is_file()
+        else None
     )
     eval_report = (
-        load_report(args.eval_report)
+        load_report(args.eval_report, allow_legacy=args.allow_legacy)
         if args.eval_report and Path(args.eval_report).is_file()
         else None
     )
@@ -322,6 +363,7 @@ def _verify_run(args: argparse.Namespace) -> int:
             local_files_only=bool(model_cfg.get("local_files_only", False)),
             base_model_id=lineage_base,
             base_revision=lineage_revision,
+            environment=environment(REPO_ROOT),
         )
 
     def merge_with_settings(base: str, adapter_path: str, target: str | Path) -> Path:
@@ -357,7 +399,9 @@ def _verify_run(args: argparse.Namespace) -> int:
         checkpoint_manifest=manifest,
     )
     print(json.dumps(record, indent=2))
-    return 0 if record["ok"] else 1
+    if record["ok"] and (record["complete"] or args.allow_incomplete):
+        return 0
+    return 1
 
 
 def _fixtures(args: argparse.Namespace) -> int:
@@ -415,8 +459,8 @@ def _benchmarks(args: argparse.Namespace) -> int:
 
 
 def _train(name: str, args: argparse.Namespace) -> int:
-    module = ".train_cpt" if name == "train-cpt" else ".train_sft"
-    train = __import__(module, fromlist=["main"]).main
+    module = "mbft.train_cpt" if name == "train-cpt" else "mbft.train_sft"
+    train = importlib.import_module(module).main
     argv = ["--config", args.config]
     for flag, value in (
         ("--data", args.data),
@@ -605,6 +649,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-cases", type=int)
     p.add_argument("--sandbox", choices=["docker", "none"])
     p.add_argument("--allow-unsafe-execution", action="store_true")
+    p.add_argument("--allow-dirty", action="store_true", help="record a dirty-tree waiver")
+    p.add_argument("--allow-unpinned", action="store_true", help="record an unpinned-revision waiver")
     p.add_argument("--skip-benchmarks", action="store_true")
     p.add_argument("--benchmark-model", help="full model path for coding benchmarks")
 
@@ -612,6 +658,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base", required=True)
     p.add_argument("--trained", required=True)
     p.add_argument("--out")
+    p.add_argument("--allow-unsafe", action="store_true")
+    p.add_argument("--allow-unmeasured", action="append", default=[])
+    p.add_argument("--allow-legacy", action="store_true")
 
     p = sub.add_parser("compare-reference")
     p.add_argument("--reference", required=True)
@@ -675,6 +724,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--revision")
     p.add_argument("--dtype", default="auto", choices=["auto", "float16", "bfloat16", "float32"])
     p.add_argument("--device", default="auto")
+    p.add_argument("--allow-legacy", action="store_true")
+    p.add_argument("--allow-incomplete", action="store_true")
 
     p = sub.add_parser("select")
     p.add_argument("--candidates", required=True, help="JSON list of candidate records")

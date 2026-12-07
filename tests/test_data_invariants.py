@@ -50,7 +50,7 @@ def _episode(tmp_path) -> corpus.Episode:
 
 
 def test_sft_never_exceeds_max_len(tmp_path) -> None:
-    protocol = Protocol(max_len=40, crop_head=100, crop_tail=0)
+    protocol = Protocol(max_len=40, crop_head=20, crop_tail=20)
     manifest = build_sft([_episode(tmp_path)], protocol, LongRenderer(), tmp_path / "sft")
     assert manifest["rows"] == 1
     row = json.loads((tmp_path / "sft" / "train.jsonl").read_text().strip())

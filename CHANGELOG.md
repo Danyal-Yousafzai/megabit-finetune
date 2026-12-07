@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 - evidence contract and fail-closed gates
+
+- Report schema 4: `evidence` grade (`A`/`B`/`C`/`D`) with waivers,
+  provenance and safety; protocol identity must match the served model
+  lineage; resolved base revision and git diff hash recorded. The older
+  schema is readable only for inspection and is never evidence.
+- Real eval refuses a dirty tree, an unpinned hub model or an unsafe
+  sandbox unless the matching waiver flag is passed; unsafe runs are grade
+  `C` and cannot be compared, verified or selected.
+- Tool-call parser: balanced-brace extraction (nested arguments), OpenAI
+  shape, string arguments, multiple calls, tolerant bare-JSON before a tool
+  result, and a recorded parse error instead of a silent empty list.
+  Generation metadata records finish reason, token count and truncation;
+  structural tokens are never discarded at decode.
+- Leg summaries record emitted calls, cases with calls and an
+  instrument state (`live`/`partial`/`dead`). A dead tool instrument is a
+  hard compare failure.
+- Recovery context uses whole-turn, failure-preserving pruning instead of a
+  middle cut; dropped messages, tokens and truncated content are recorded.
+- Gates are tri-state (`pass`/`fail`/`not_run`): merge and other
+  non-applicable checks are no longer green, compare returns an explicit
+  verdict, and forgetting checks every measured general leg, including a
+  missing leg as a failure.
+- Training: the CLI train dispatch uses a real import; the collate attention
+  mask is padded to batch width in both trainers; gradient checkpointing is
+  recorded and uses non-reentrant mode with input grads enabled.
+- Kaggle configs disable benchmarks (no Docker daemon, no pinned digest) and
+  `sandbox: none` cannot run benchmarks at all.
+- Contributed machine reports from the earlier harness are labelled
+  superseded in `Finetuning-results/STATUS.md`; nothing is deleted or edited.
+
 ## Unreleased — production-grade remediation (this repo only; corpus read-only)
 
 - CorpusAdapter reads the tiered `catalog.json` + `splits/` contract; canonical

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mbft"
-version = "0.2.0"
+version = "0.3.0"
 description = "Fine-tuning data builders, evaluation harness, and training entry points for coding-agent trajectories."
 readme = "README.md"
 license = "MIT"

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import pytest
+from report_factory import make_report
 
 from mbft.errors import ComparisonError
-from mbft.eval_run import compare
+from mbft.eval_run import _with_generation_meta, compare
 from mbft.protocol import Protocol
 
 
@@ -22,7 +23,7 @@ def _report(protocol_hash: str, passed: int = 10) -> dict:
         "reason": "no_enabled_benchmarks",
         "benchmarks": {},
     }
-    return {
+    return make_report({
         "schema_version": 3,
         "run_id": "run",
         "mode": "real",
@@ -50,7 +51,7 @@ def _report(protocol_hash: str, passed: int = 10) -> dict:
         "benchmarks": {"config_hash": "bench", "enabled": [], "results": {}},
         "environment": {"python": "3.10"},
         "legs": legs,
-    }
+    })
 
 
 def test_compare_accepts_same_protocol() -> None:
@@ -81,6 +82,22 @@ def test_compare_rejects_system_mismatch() -> None:
     trained["comparability"]["system_hash"] = "other"
     with pytest.raises(ComparisonError):
         compare(base, trained)
+
+
+def test_generation_meta_records_truncation_and_raw_excerpt() -> None:
+    class Model:
+        last_generation = {
+            "generated_tokens": 512,
+            "finish_reason": "length",
+            "context": {"dropped_messages": 2, "dropped_tokens": 30},
+        }
+
+    result = _with_generation_meta(Model(), "<tool_call>{", {"calls": []})
+    assert result["truncated"] is True
+    assert result["generated_tokens"] == 512
+    assert result["finish_reason"] == "length"
+    assert result["context"]["dropped_messages"] == 2
+    assert result["raw_excerpt"].startswith("<tool_call>")
 
 
 def test_compare_uses_lineage_not_loaded_path() -> None:
