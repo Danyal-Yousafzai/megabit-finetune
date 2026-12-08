@@ -17,6 +17,9 @@ author:
   total 47/317 -> 43/317. Negative result: 1 epoch of rebalanced SFT did not
   improve the model. Coding benchmarks could not be measured on Kaggle T4.
   Notebook and eval JSON are in that directory.
+- `Qwen2.5-1.5B-Instruct-Robert-Christensen` — Robert Christensen, independent
+  consultant (Rb Consulting & Development), tested a LoRA fine-tune of
+  Qwen2.5-1.5B-Instruct. This was a small test run, not a full evaluation.
 
 These are external studies. Their numbers are not produced by this repo's
 `eval` command and are not directly comparable to its local reports.
@@ -27,3 +30,4 @@ These are external studies. Their numbers are not produced by this repo's
 - Abdul Moueed, https://github.com/abdul15x, https://www.linkedin.com/in/abdul15/
 - Tikhon Vodyanov, https://github.com/TikaaVo, https://www.linkedin.com/in/tikhon-vodyanov-04007b331/
 - Daim Ali, https://github.com/Daimx1214, https://www.linkedin.com/in/daimx1214/
+- Robert Christensen, https://www.linkedin.com/in/robertc79/

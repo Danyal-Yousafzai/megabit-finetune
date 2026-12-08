@@ -1,0 +1,237 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "main",
+  "adapter": "out/click-seed1",
+  "max_len": 8192,
+  "test_repo": "click",
+  "test_episodes": [
+    "349db9dae0e05b9e",
+    "44a7dbbd48675f67",
+    "5760e3b4271e5d3e",
+    "57b500b3a9ee36b6",
+    "7d2d3557467897b4",
+    "864a19a5d07ecac7",
+    "8bb1081352bda3fc",
+    "979988594a97aafb",
+    "9abc66072ab1bc9b",
+    "a535207a360b1f44",
+    "afd00fe36c2ad88c",
+    "c929463c84ceb538",
+    "d6f539cc3e8728e8",
+    "e053a2849dddbebe",
+    "e0de8e048c30d0d6",
+    "f20d68038c27594c",
+    "fd65634c348f1601",
+    "fe34f71ffe61ad61"
+  ],
+  "turns": 551,
+  "turns_skipped_too_long": 0,
+  "held_out_loss": {
+    "base": 1.0264,
+    "fine_tuned": 0.8042
+  },
+  "summary": {
+    "base": {
+      "arguments_match": {
+        "correct": 0,
+        "of": 515,
+        "pct": 0.0
+      },
+      "first_turn_arguments_match": {
+        "correct": 0,
+        "of": 18,
+        "pct": 0.0
+      },
+      "first_turn_tool_call_parses": {
+        "correct": 18,
+        "of": 18,
+        "pct": 100.0
+      },
+      "first_turn_tool_name_exists": {
+        "correct": 12,
+        "of": 18,
+        "pct": 66.7
+      },
+      "first_turn_tool_name_matches": {
+        "correct": 7,
+        "of": 18,
+        "pct": 38.9
+      },
+      "no_tool_when_none_expected": {
+        "correct": 18,
+        "of": 18,
+        "pct": 100.0
+      },
+      "recovery_arguments_match": {
+        "correct": 0,
+        "of": 20,
+        "pct": 0.0
+      },
+      "recovery_does_not_repeat_failed_call": {
+        "correct": 1,
+        "of": 20,
+        "pct": 5.0
+      },
+      "recovery_tool_call_parses": {
+        "correct": 1,
+        "of": 20,
+        "pct": 5.0
+      },
+      "recovery_tool_name_exists": {
+        "correct": 1,
+        "of": 20,
+        "pct": 5.0
+      },
+      "recovery_tool_name_matches": {
+        "correct": 0,
+        "of": 20,
+        "pct": 0.0
+      },
+      "tool_call_parses": {
+        "correct": 114,
+        "of": 515,
+        "pct": 22.1
+      },
+      "tool_name_exists": {
+        "correct": 111,
+        "of": 515,
+        "pct": 21.6
+      },
+      "tool_name_matches": {
+        "correct": 54,
+        "of": 515,
+        "pct": 10.5
+      }
+    },
+    "fine_tuned": {
+      "arguments_match": {
+        "correct": 8,
+        "of": 515,
+        "pct": 1.6
+      },
+      "first_turn_arguments_match": {
+        "correct": 17,
+        "of": 18,
+        "pct": 94.4
+      },
+      "first_turn_tool_call_parses": {
+        "correct": 18,
+        "of": 18,
+        "pct": 100.0
+      },
+      "first_turn_tool_name_exists": {
+        "correct": 18,
+        "of": 18,
+        "pct": 100.0
+      },
+      "first_turn_tool_name_matches": {
+        "correct": 18,
+        "of": 18,
+        "pct": 100.0
+      },
+      "no_tool_when_none_expected": {
+        "correct": 13,
+        "of": 18,
+        "pct": 72.2
+      },
+      "recovery_arguments_match": {
+        "correct": 0,
+        "of": 20,
+        "pct": 0.0
+      },
+      "recovery_does_not_repeat_failed_call": {
+        "correct": 17,
+        "of": 20,
+        "pct": 85.0
+      },
+      "recovery_tool_call_parses": {
+        "correct": 18,
+        "of": 20,
+        "pct": 90.0
+      },
+      "recovery_tool_name_exists": {
+        "correct": 18,
+        "of": 20,
+        "pct": 90.0
+      },
+      "recovery_tool_name_matches": {
+        "correct": 12,
+        "of": 20,
+        "pct": 60.0
+      },
+      "tool_call_parses": {
+        "correct": 470,
+        "of": 515,
+        "pct": 91.3
+      },
+      "tool_name_exists": {
+        "correct": 470,
+        "of": 515,
+        "pct": 91.3
+      },
+      "tool_name_matches": {
+        "correct": 260,
+        "of": 515,
+        "pct": 50.5
+      }
+    }
+  },
+  "difference_95pct_interval_points": {
+    "arguments_match": [
+      0.7,
+      2.8
+    ],
+    "first_turn_arguments_match": [
+      83.3,
+      100.0
+    ],
+    "first_turn_tool_call_parses": [
+      0.0,
+      0.0
+    ],
+    "first_turn_tool_name_exists": [
+      11.1,
+      55.6
+    ],
+    "first_turn_tool_name_matches": [
+      38.9,
+      83.3
+    ],
+    "no_tool_when_none_expected": [
+      -50.0,
+      -11.1
+    ],
+    "recovery_arguments_match": [
+      0.0,
+      0.0
+    ],
+    "recovery_does_not_repeat_failed_call": [
+      58.6,
+      100.0
+    ],
+    "recovery_tool_call_parses": [
+      69.0,
+      100.0
+    ],
+    "recovery_tool_name_exists": [
+      69.0,
+      100.0
+    ],
+    "recovery_tool_name_matches": [
+      30.8,
+      88.0
+    ],
+    "tool_call_parses": [
+      64.3,
+      73.6
+    ],
+    "tool_name_exists": [
+      64.9,
+      74.1
+    ],
+    "tool_name_matches": [
+      35.3,
+      44.9
+    ]
+  }
+}
