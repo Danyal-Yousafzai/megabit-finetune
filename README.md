@@ -170,6 +170,9 @@ Results from fine-tuning on the corpus are collected in `Finetuning-results`:
 - `Qwen2.5-1.5B-TikaaVo`: base vs fine-tuned tool calling, code retention, and
   BFCL results from an independent study by Tikhon Vodyanov.
   Full report: https://github.com/TikaaVo/megabit-tool-adapter/blob/main/REPORT.md
+- `Qwen3-1.7B-Mudassir-Junejo`: before and after LoRA results on the 8 episodes
+  the 76-episode corpus keeps out of training (25 turns), with generation logs
+  and adapter metadata.
 
 These are external studies. Their numbers are not local `eval` reports and are
 not comparable to the checks produced by this tool.
@@ -184,8 +187,8 @@ model than the one served, and their green gates did not check either.
 A versioned corpus bundle is generated, kept out of git, and verified by a committed
 digest (`CORPUS_ZIP_SHA256.txt`). Build it read-only from the release, then unzip:
 
-The published corpus has 72 trajectories, 2,787 raw tool calls on the
-transcript, and 2,482 shipped tool calls.
+The published corpus has 76 trajectories, 2,994 raw tool calls on the
+transcript, and 2,669 shipped tool calls.
 
 ```bash
 # generate (reads catalog.json; no training_manifest.json; source not modified)

@@ -1,0 +1,82 @@
+{
+  "model": "unsloth/Qwen3-1.7B-unsloth-bnb-4bit",
+  "study": "Qwen3-1.7B MegaBit LoRA",
+  "contributor": "Mudassir Junejo",
+  "description": "Before and after LoRA fine-tune results on 25 matched turns from the 8 episodes kept out of training.",
+  "corpus": {
+    "name": "megabit-trajectories",
+    "version": "v1",
+    "episodes": 76,
+    "messages": 4877,
+    "sample_tool_calls": 2669,
+    "raw_tool_calls": 2994,
+    "repositories": 6,
+    "tools": 8,
+    "splits": {
+      "cpt": 66,
+      "sft": 2,
+      "research": 2,
+      "quarantine": 6
+    }
+  },
+  "evaluation": {
+    "episodes": 8,
+    "episode_ids": [
+      "1d47fe41d7c98207",
+      "21721c8be6eec2d5",
+      "30f1260c8e387714",
+      "47f552c39ae342da",
+      "490a433138e1fe8e",
+      "4f8401a368bba994",
+      "92eeee01d17788f6",
+      "966101f98864fafa"
+    ],
+    "tiers": {
+      "research": 2,
+      "quarantine": 6
+    },
+    "repositories": {
+      "click": 6,
+      "attrs": 1,
+      "cli": 1
+    },
+    "messages": 652,
+    "assistant_turns": 291,
+    "tool_calls": 353,
+    "turns": 25,
+    "turn_min": 2,
+    "turn_max": 19
+  },
+  "tasks": 8,
+  "turns": 25,
+  "before": {
+    "valid": "22/25",
+    "valid_pct": 88.0,
+    "name": "5/25",
+    "name_pct": 20.0,
+    "schema": "22/25",
+    "schema_pct": 88.0,
+    "exact": "0/25",
+    "exact_pct": 0.0
+  },
+  "after": {
+    "valid": "25/25",
+    "valid_pct": 100.0,
+    "name": "19/25",
+    "name_pct": 76.0,
+    "schema": "25/25",
+    "schema_pct": 100.0,
+    "exact": "2/25",
+    "exact_pct": 8.0
+  },
+  "delta": {
+    "valid": "+3/25",
+    "valid_pct_points": 12.0,
+    "name": "+14/25",
+    "name_pct_points": 56.0,
+    "schema": "+3/25",
+    "schema_pct_points": 12.0,
+    "exact": "+2/25",
+    "exact_pct_points": 8.0
+  }
+}

@@ -20,6 +20,11 @@ author:
 - `Qwen2.5-1.5B-Instruct-Robert-Christensen` — Robert Christensen, independent
   consultant (Rb Consulting & Development), tested a LoRA fine-tune of
   Qwen2.5-1.5B-Instruct. This was a small test run, not a full evaluation.
+- `Qwen3-1.7B-Mudassir-Junejo` — Qwen3-1.7B (4-bit) LoRA study by Mudassir
+  Junejo. It covers all 8 episodes the 76-episode corpus keeps out of training
+  (2 `research` + 6 `quarantine`): 25 matched turns, `valid` 22/25 -> 25/25,
+  `name` 5/25 -> 19/25, `schema` 22/25 -> 25/25, `exact` 0/25 -> 2/25.
+  Generation logs and adapter metadata are in that directory.
 
 These are external studies. Their numbers are not produced by this repo's
 `eval` command and are not directly comparable to its local reports.
@@ -31,3 +36,4 @@ These are external studies. Their numbers are not produced by this repo's
 - Tikhon Vodyanov, https://github.com/TikaaVo, https://www.linkedin.com/in/tikhon-vodyanov-04007b331/
 - Daim Ali, https://github.com/Daimx1214, https://www.linkedin.com/in/daimx1214/
 - Robert Christensen, https://www.linkedin.com/in/robertc79/
+- Mudassir Junejo, Software Engineer @ Intrapreneur | Agentic AI | LLMOps | BS AI'27
