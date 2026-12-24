@@ -1,0 +1,80 @@
+{
+  "model": "Qwen/Qwen3-1.7B",
+  "study": "Qwen3-1.7B MegaBit full fine-tune",
+  "contributor": "Uzain Ahmed",
+  "report_date": "2026-12-10",
+  "source_report": "report.pdf",
+  "description": "Base and fine-tuned results on 39 tool turns from 6 held-out episodes; numbers come from the contributed report.",
+  "test_set": {
+    "episodes": 6,
+    "tool_turns": 39,
+    "new_tokens": 384,
+    "decoding": "greedy"
+  },
+  "results": [
+    {
+      "run": "v3",
+      "kind": "fine-tuned",
+      "base_model": "Qwen/Qwen3-1.7B",
+      "eval_loss": 0.86,
+      "proper_tool_call_pct": 90,
+      "any_tool_call_pct": 92,
+      "same_tool_as_reference_pct": 59,
+      "empty_turns": 0
+    },
+    {
+      "run": "Qwen3-1.7B base",
+      "kind": "base",
+      "base_model": "Qwen/Qwen3-1.7B",
+      "eval_loss": 2.2,
+      "proper_tool_call_pct": 3,
+      "any_tool_call_pct": 3,
+      "same_tool_as_reference_pct": 3,
+      "empty_turns": 0
+    },
+    {
+      "run": "v2",
+      "kind": "fine-tuned",
+      "base_model": "Qwen/Qwen2.5-Coder-1.5B",
+      "eval_loss": 0.86,
+      "proper_tool_call_pct": 8,
+      "any_tool_call_pct": 59,
+      "same_tool_as_reference_pct": 38,
+      "empty_turns": 0
+    },
+    {
+      "run": "Qwen2.5-Coder-1.5B base",
+      "kind": "base",
+      "base_model": "Qwen/Qwen2.5-Coder-1.5B",
+      "eval_loss": 1.6,
+      "proper_tool_call_pct": 0,
+      "any_tool_call_pct": 28,
+      "same_tool_as_reference_pct": 13,
+      "empty_turns": 2
+    },
+    {
+      "run": "v1",
+      "kind": "fine-tuned",
+      "base_model": "Qwen/Qwen2.5-Coder-1.5B",
+      "eval_loss": 0.88,
+      "proper_tool_call_pct": 0,
+      "any_tool_call_pct": 0,
+      "same_tool_as_reference_pct": 0,
+      "empty_turns": 4
+    }
+  ],
+  "setup": {
+    "training": "full fine-tune, 2 epochs, lr 1e-5 cosine, 8 windows per step, fp16 with fp32 master weights",
+    "windows": 8192,
+    "train_windows": 356,
+    "train_tokens": "2.59M",
+    "loss_mask_tokens": "262k",
+    "hardware": "Kaggle 2x T4 16GB, DeepSpeed ZeRO-2, paged 8-bit AdamW, peak about 13GB of 14.56GB per GPU"
+  },
+  "links": {
+    "model": "https://huggingface.co/uzainahmed/qwen3-1.7b-megabit",
+    "code": "https://github.com/uzainmalik123/megabit-finetune",
+    "dataset": "https://huggingface.co/datasets/Sumama-Jameel/megabit-trajectories",
+    "base_model": "https://huggingface.co/Qwen/Qwen3-1.7B"
+  }
+}

@@ -173,6 +173,10 @@ Results from fine-tuning on the corpus are collected in `Finetuning-results`:
 - `Qwen3-1.7B-Mudassir-Junejo`: before and after LoRA results on the 8 episodes
   the 76-episode corpus keeps out of training (25 turns), with generation logs
   and adapter metadata.
+- `Qwen3-1.7B-Uzain-Ahmed`: full fine-tune of Qwen3-1.7B; eval loss 2.20 ->
+  0.86, proper `<tool_call>` 3% -> 90% on 39 held-out tool turns.
+- `Qwen2.5-Coder-1.5B-Umar-Akhtar`: LoRA study of Qwen2.5-Coder-1.5B-Instruct;
+  base 1/6, tuned 1/6 on 6 `quarantine` tasks.
 
 These are external studies. Their numbers are not local `eval` reports and are
 not comparable to the checks produced by this tool.

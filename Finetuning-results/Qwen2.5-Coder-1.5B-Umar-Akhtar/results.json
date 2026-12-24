@@ -1,0 +1,70 @@
+{
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "study": "MegaBit pilot validation",
+  "contributor": "Umar Akhtar",
+  "source_report": "REPORT.md",
+  "description": "Base vs LoRA fine-tuned results on 6 quarantine tasks.",
+  "training": {
+    "train_episodes": 68,
+    "splits_used": ["cpt", "sft"],
+    "windows": 964,
+    "window_tokens": 2048,
+    "train_tokens": "1.92M",
+    "epochs": 1,
+    "learning_rate": 0.0001,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "precision": "fp16",
+    "hardware": "Colab T4",
+    "adapter": "PEFT converted to MLX"
+  },
+  "evaluation": {
+    "tasks": 6,
+    "tier": "quarantine",
+    "tools": 8,
+    "max_turns": 10,
+    "new_tokens_per_turn": 384,
+    "prompt_budget_tokens": 3072,
+    "scoring": "pytest -q exit code 0 and no test files modified"
+  },
+  "tasks": [
+    {
+      "task_id": "1d47fe41d7c98207",
+      "base": {"pass": false, "pytest_code": 1, "turns": 10, "diff_len": 0},
+      "tuned": {"pass": false, "pytest_code": 1, "turns": 1, "diff_len": 0}
+    },
+    {
+      "task_id": "30f1260c8e387714",
+      "base": {"pass": false, "pytest_code": 1, "turns": 10, "diff_len": 0},
+      "tuned": {"pass": false, "pytest_code": 1, "turns": 1, "diff_len": 0}
+    },
+    {
+      "task_id": "47f552c39ae342da",
+      "base": {"pass": false, "pytest_code": 1, "turns": 10, "diff_len": 0},
+      "tuned": {"pass": false, "pytest_code": 1, "turns": 10, "diff_len": 0}
+    },
+    {
+      "task_id": "490a433138e1fe8e",
+      "base": {"pass": false, "pytest_code": 5, "turns": 10, "diff_len": 0},
+      "tuned": {"pass": false, "pytest_code": 5, "turns": 1, "diff_len": 0}
+    },
+    {
+      "task_id": "92eeee01d17788f6",
+      "base": {"pass": false, "pytest_code": 1, "turns": 10, "diff_len": 0},
+      "tuned": {"pass": false, "pytest_code": 1, "turns": 10, "diff_len": 0}
+    },
+    {
+      "task_id": "966101f98864fafa",
+      "base": {"pass": true, "pytest_code": 0, "turns": 7, "diff_len": 0},
+      "tuned": {"pass": true, "pytest_code": 0, "turns": 10, "diff_len": 0}
+    }
+  ],
+  "totals": {
+    "base_pass": "1/6",
+    "base_pass_pct": 16.7,
+    "tuned_pass": "1/6",
+    "tuned_pass_pct": 16.7,
+    "delta_tasks": 0
+  }
+}

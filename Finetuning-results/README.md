@@ -25,6 +25,13 @@ author:
   (2 `research` + 6 `quarantine`): 25 matched turns, `valid` 22/25 -> 25/25,
   `name` 5/25 -> 19/25, `schema` 22/25 -> 25/25, `exact` 0/25 -> 2/25.
   Generation logs and adapter metadata are in that directory.
+- `Qwen3-1.7B-Uzain-Ahmed` — full fine-tune of Qwen3-1.7B by Uzain Ahmed. On
+  39 tool turns from 6 held-out episodes: eval loss 2.20 -> 0.86, proper
+  `<tool_call>` 3% -> 90%, any tool call 3% -> 92%, same tool as reference
+  3% -> 59%. PDF report and results JSON are in that directory.
+- `Qwen2.5-Coder-1.5B-Umar-Akhtar` — LoRA study of Qwen2.5-Coder-1.5B-Instruct
+  by Umar Akhtar. On 6 `quarantine` tasks: base 1/6 (16.7%), tuned 1/6
+  (16.7%), delta 0. Report and eval JSON are in that directory.
 
 These are external studies. Their numbers are not produced by this repo's
 `eval` command and are not directly comparable to its local reports.
@@ -37,3 +44,5 @@ These are external studies. Their numbers are not produced by this repo's
 - Daim Ali, https://github.com/Daimx1214, https://www.linkedin.com/in/daimx1214/
 - Robert Christensen, https://www.linkedin.com/in/robertc79/
 - Mudassir Junejo, Software Engineer @ Intrapreneur | Agentic AI | LLMOps | BS AI'27
+- Uzain Ahmed, https://huggingface.co/uzainahmed/qwen3-1.7b-megabit
+- Umar Akhtar

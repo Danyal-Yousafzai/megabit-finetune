@@ -10,6 +10,8 @@ report or a score.
 | `Qwen2.5-Coder-1.5B-abdul15x` | compact result files only | EXTERNAL STUDY | Contributed summary of an independent fine-tune; no machine report from this harness. |
 | `Qwen2.5-1.5B-TikaaVo` | compact result files only | EXTERNAL STUDY | Independent study; numbers are not local harness reports and are not comparable to them. |
 | `Qwen3-1.7B-Mudassir-Junejo` | compact result files only | EXTERNAL STUDY | Independent study on all 8 episodes the 76-episode corpus keeps out of training (2 research + 6 quarantine), using 25 matched turns. Contributed before/after generation logs and adapter metadata. |
+| `Qwen3-1.7B-Uzain-Ahmed` | compact result files only | EXTERNAL STUDY | Independent full fine-tune report and results JSON; model and code are published separately. |
+| `Qwen2.5-Coder-1.5B-Umar-Akhtar` | compact result files only | EXTERNAL STUDY | Independent study on 6 quarantine tasks; contributed report and eval JSON. |
 
 The first row can be inspected with the legacy reader
 (`mbft compare --allow-legacy`), which returns `verdict: incomplete` rather
