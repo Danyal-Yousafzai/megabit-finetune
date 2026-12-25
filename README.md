@@ -261,6 +261,7 @@ I would be glad to see what you built.
 ## Contributors
 
 - Sumama Jameel, https://github.com/Sumama-Jameel
+- Danyal Khan, https://github.com/Danyal-Yousafzai/ , https://www.linkedin.com/in/danyal-yousafzai
 - Abdul Moueed, https://github.com/abdul15x, https://www.linkedin.com/in/abdul15/
 - Tikhon Vodyanov, https://github.com/TikaaVo, https://www.linkedin.com/in/tikhon-vodyanov-04007b331/
 - Daim Ali, https://github.com/Daimx1214, https://www.linkedin.com/in/daimx1214/
