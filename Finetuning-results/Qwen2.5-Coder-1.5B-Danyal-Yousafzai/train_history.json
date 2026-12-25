@@ -1,0 +1,58 @@
+{
+  "config": {
+    "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "model_revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "trainable_token_indices": [
+      151657,
+      151658
+    ],
+    "lr_tokens": 0.0005,
+    "wd_tokens": 0.0,
+    "lr_lora": 4e-05,
+    "wd_lora": 0.01,
+    "epochs": 2,
+    "effective_batch_size": 8,
+    "max_seq_len": 4096
+  },
+  "best_val_loss": 0.7332,
+  "runtime_minutes": 90.58,
+  "history": [
+    {
+      "epoch": 0.0,
+      "step": 0,
+      "val_loss": 1.8237,
+      "val_ppl": 6.2
+    },
+    {
+      "epoch": 0.5,
+      "step": 50,
+      "val_loss": 0.8925,
+      "val_ppl": 2.44,
+      "saved_best": true
+    },
+    {
+      "epoch": 1.0,
+      "step": 101,
+      "val_loss": 0.7768,
+      "val_ppl": 2.17,
+      "saved_best": true
+    },
+    {
+      "epoch": 1.5,
+      "step": 151,
+      "val_loss": 0.7411,
+      "val_ppl": 2.1,
+      "saved_best": true
+    },
+    {
+      "epoch": 2.0,
+      "step": 202,
+      "val_loss": 0.7332,
+      "val_ppl": 2.08,
+      "saved_best": true
+    }
+  ]
+}

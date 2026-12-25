@@ -1,0 +1,162 @@
+{
+  "arm": "base",
+  "coding_python_20": {
+    "passed": 18,
+    "total": 20,
+    "pass_at_1_pct": 90.0,
+    "details": [
+      {
+        "id": "c01_two_sum",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c02_is_prime",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c03_fizzbuzz",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c04_flatten",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c05_anagram",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c06_merge_intervals",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c07_valid_parens",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c08_longest_unique",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c09_binary_search",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c10_rle",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c11_transpose",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c12_top_k_words",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c13_semver_cmp",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c14_dedupe_order",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c15_gcd_list",
+        "passed": false,
+        "error": "Traceback (most recent call last):\n  File \"/tmp/tmpds4tudqx.py\", line 6, in <module>\n    assert gcd_list([24,36,60]) == 12\n           ~~~~~~~~^^^^^^^^^^^^\n  File \"/tmp/tmpds4tudqx.py\", line 4, in gcd_list\n    return reduce(gcd, nums)\n      "
+      },
+      {
+        "id": "c16_roman_to_int",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c17_chunk_list",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c18_parse_kv",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c19_fix_bug_avg",
+        "passed": true,
+        "error": "ok"
+      },
+      {
+        "id": "c20_json_paths",
+        "passed": false,
+        "error": "Traceback (most recent call last):\n  File \"/tmp/tmpbq1ncapw.py\", line 11, in <module>\n    assert leaf_keys({'a':{'b':1,'c':2},'d':3}) == ['a.b','a.c','d']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+      }
+    ]
+  },
+  "heldout_error_recovery": {
+    "total": 24,
+    "strict_valid_call": 0,
+    "strict_pct": 0.0,
+    "tolerant_valid_call": 20,
+    "tolerant_pct": 83.3,
+    "non_repeat_recovery": 17,
+    "non_repeat_pct": 70.8
+  },
+  "planning_inspect_before_edit": {
+    "total": 6,
+    "strict_first_call": 0,
+    "inspect_before_edit": 0,
+    "inspect_first_pct": 0.0,
+    "details": [
+      {
+        "episode_id": "86fc0604d03248ba",
+        "first_tool": "",
+        "strict_call": false
+      },
+      {
+        "episode_id": "5760e3b4271e5d3e",
+        "first_tool": "",
+        "strict_call": false
+      },
+      {
+        "episode_id": "e3a02407766bdf33",
+        "first_tool": "",
+        "strict_call": false
+      },
+      {
+        "episode_id": "23fcc876cc35b523",
+        "first_tool": "",
+        "strict_call": false
+      },
+      {
+        "episode_id": "3a35d6717919075a",
+        "first_tool": "",
+        "strict_call": false
+      },
+      {
+        "episode_id": "44a7dbbd48675f67",
+        "first_tool": "",
+        "strict_call": false
+      }
+    ]
+  },
+  "heldout_agent_generalization": {
+    "episodes_scored": 6,
+    "mean_nll": 2.9197,
+    "perplexity": 18.54
+  }
+}

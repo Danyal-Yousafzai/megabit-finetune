@@ -1,0 +1,30 @@
+{
+  "adapter_file": "/kaggle/working/experiment/adapter_best/adapter_model.safetensors",
+  "adapter_bytes": 73923536,
+  "adapter_sha256": "0f5826003f07fda6302e8db2752a115c44e4743b4748e8688ee78002a6492d4d",
+  "lora_b_tensor_count": 196,
+  "lora_b_mean_norm": 0.122839,
+  "lora_b_max_norm": 0.283244,
+  "trainable_token_tensor_keys": [
+    "base_model.model.model.embed_tokens.token_adapter.trainable_tokens_delta"
+  ],
+  "reloaded_output_emb_type": "TrainableTokensWrapper",
+  "output_emb_rows_151657_151658": {
+    "base_norm_151657": 0.390585,
+    "base_norm_151658": 0.390585,
+    "ft_norm_151657": 0.454637,
+    "ft_norm_151658": 0.455764,
+    "delta_norm_151657": 0.243788,
+    "delta_norm_151658": 0.223196,
+    "base_cos_151657_151658": 1.0,
+    "ft_cos_151657_151658": 0.817055
+  },
+  "probe_max_abs_logit_diffs": [
+    13.3594,
+    10.2617,
+    11.373,
+    9.7617,
+    10.1641
+  ],
+  "passed": true
+}

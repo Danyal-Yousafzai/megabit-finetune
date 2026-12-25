@@ -1,0 +1,330 @@
+{
+  "comparable": true,
+  "verdict": "comparable",
+  "unmeasured": [],
+  "protocol_hash": "d52966b08b42363902b40c315147e2a1e323fb9aa01db5363af38c491ad202e1",
+  "gates": [
+    {
+      "name": "base.mode",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": "real"
+    },
+    {
+      "name": "base.evidence",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "grade": "C",
+        "waivers": [
+          "unsafe_execution",
+          "coding_not_run",
+          "instrument_toolcall",
+          "instrument_recovery"
+        ]
+      }
+    },
+    {
+      "name": "trained.mode",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": "real"
+    },
+    {
+      "name": "trained.evidence",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "grade": "C",
+        "waivers": [
+          "unsafe_execution",
+          "coding_not_run",
+          "instrument_toolcall",
+          "instrument_recovery"
+        ]
+      }
+    },
+    {
+      "name": "protocol",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "d52966b08b42363902b40c315147e2a1e323fb9aa01db5363af38c491ad202e1",
+        "trained": "d52966b08b42363902b40c315147e2a1e323fb9aa01db5363af38c491ad202e1"
+      }
+    },
+    {
+      "name": "fixture_manifest",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "6fe637231c161fbe05c16ab31e58843b3e71290b28f2b29b7361384ff58353a5",
+        "trained": "6fe637231c161fbe05c16ab31e58843b3e71290b28f2b29b7361384ff58353a5"
+      }
+    },
+    {
+      "name": "fixture_files",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "1d7f454f1f755a235e1e6797d655ef8a74b3188465fbbd0462a2798554d38cd4",
+        "trained": "1d7f454f1f755a235e1e6797d655ef8a74b3188465fbbd0462a2798554d38cd4"
+      }
+    },
+    {
+      "name": "tools_schema",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d",
+        "trained": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d"
+      }
+    },
+    {
+      "name": "benchmark_config",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc",
+        "trained": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc"
+      }
+    },
+    {
+      "name": "benchmark_set",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": [],
+        "trained": []
+      }
+    },
+    {
+      "name": "base_model",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": {
+          "adapter_tree_hash": null,
+          "base_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+          "base_revision": null,
+          "loaded_path": "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+        },
+        "trained": {
+          "adapter_tree_hash": "fdf8e1ff05aa3af37a58f7232e3c00a3959c11199dabd8874c45c3fbbbe13b8e",
+          "base_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+          "base_revision": null,
+          "loaded_path": "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+        }
+      }
+    },
+    {
+      "name": "comparability.system_hash",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "01a1d0fd05603328663a8ed3703bcb65bcf99f3d97fd65aecadab4f2c55d97ab",
+        "trained": "01a1d0fd05603328663a8ed3703bcb65bcf99f3d97fd65aecadab4f2c55d97ab"
+      }
+    },
+    {
+      "name": "comparability.max_cases",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": null,
+        "trained": null
+      }
+    },
+    {
+      "name": "comparability.sandbox",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": "none",
+        "trained": "none"
+      }
+    },
+    {
+      "name": "comparability.allow_unsafe",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": true,
+        "trained": true
+      }
+    },
+    {
+      "name": "comparability.benchmark_model_hash",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": null,
+        "trained": null
+      }
+    },
+    {
+      "name": "leg.toolcall",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": {
+          "status": "ran",
+          "total": 172,
+          "passed": 8,
+          "emitted_calls": 0,
+          "instrument": "dead",
+          "reason": null
+        },
+        "trained": {
+          "status": "ran",
+          "total": 172,
+          "passed": 58,
+          "emitted_calls": 71,
+          "instrument": "partial",
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "leg.recovery",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": {
+          "status": "ran",
+          "total": 75,
+          "passed": 0,
+          "emitted_calls": 0,
+          "instrument": "dead",
+          "reason": null
+        },
+        "trained": {
+          "status": "ran",
+          "total": 75,
+          "passed": 38,
+          "emitted_calls": 48,
+          "instrument": "partial",
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "leg.notool",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": {
+          "status": "ran",
+          "total": 40,
+          "passed": 36,
+          "emitted_calls": 0,
+          "instrument": null,
+          "reason": null
+        },
+        "trained": {
+          "status": "ran",
+          "total": 40,
+          "passed": 32,
+          "emitted_calls": 0,
+          "instrument": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "leg.instruct",
+      "required": true,
+      "status": "pass",
+      "ok": true,
+      "detail": {
+        "base": {
+          "status": "ran",
+          "total": 30,
+          "passed": 25,
+          "emitted_calls": 0,
+          "instrument": null,
+          "reason": null
+        },
+        "trained": {
+          "status": "ran",
+          "total": 30,
+          "passed": 25,
+          "emitted_calls": 0,
+          "instrument": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "leg.coding",
+      "required": false,
+      "status": "not_run",
+      "ok": null,
+      "detail": {
+        "base": {
+          "status": "not_run",
+          "total": 0,
+          "passed": 0,
+          "emitted_calls": null,
+          "instrument": null,
+          "reason": "no_enabled_benchmarks"
+        },
+        "trained": {
+          "status": "not_run",
+          "total": 0,
+          "passed": 0,
+          "emitted_calls": null,
+          "instrument": null,
+          "reason": "no_enabled_benchmarks"
+        }
+      }
+    }
+  ],
+  "deltas": {
+    "toolcall": {
+      "base": 8,
+      "trained": 58,
+      "delta": 50
+    },
+    "recovery": {
+      "base": 0,
+      "trained": 38,
+      "delta": 38
+    },
+    "notool": {
+      "base": 36,
+      "trained": 32,
+      "delta": -4
+    },
+    "instruct": {
+      "base": 25,
+      "trained": 25,
+      "delta": 0
+    },
+    "coding": {
+      "base": 0,
+      "trained": 0,
+      "delta": 0
+    }
+  },
+  "metric_deltas": {}
+}

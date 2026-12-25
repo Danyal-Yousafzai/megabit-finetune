@@ -32,6 +32,16 @@ author:
 - `Qwen2.5-Coder-1.5B-Umar-Akhtar` — LoRA study of Qwen2.5-Coder-1.5B-Instruct
   by Umar Akhtar. On 6 `quarantine` tasks: base 1/6 (16.7%), tuned 1/6
   (16.7%), delta 0. Report and eval JSON are in that directory.
+- `Qwen2.5-Coder-1.5B-Danyal-Yousafzai` — Qwen2.5-Coder-1.5B-Instruct LoRA +
+  `trainable_token_indices=[151657, 151658]` study by Danyal Khan Yousafzai.
+  Official `mbft.cli compare` (`comparable: true`, pinned base revision,
+  `git_dirty=False`): toolcall 8/172 -> 58/172 (+29.0 pts, emitted 0 -> 71),
+  recovery 0/75 -> 38/75 (+50.7 pts, emitted 0 -> 48), instruct 25/30 both,
+  notool 36/40 -> 32/40 (0 false calls; 3/4 digit-vs-word mismatches).
+  Documents and fixes the collapsed `<tool_call>`/`</tool_call>` tied
+  embeddings (`cos` 1.000000 -> 0.817055). Executed notebook, eval JSON,
+  compare JSON, audits, and log are in that directory; weights on Kaggle:
+  https://www.kaggle.com/code/danyalyousafzai/fine-tuning
 
 These are external studies. Their numbers are not produced by this repo's
 `eval` command and are not directly comparable to its local reports.
@@ -46,3 +56,4 @@ These are external studies. Their numbers are not produced by this repo's
 - Mudassir Junejo, Software Engineer @ Intrapreneur | Agentic AI | LLMOps | BS AI'27
 - Uzain Ahmed, https://huggingface.co/uzainahmed/qwen3-1.7b-megabit
 - Umar Akhtar
+- Danyal Khan Yousafzai, https://github.com/Danyal-Yousafzai, https://www.linkedin.com/in/danyal-khan

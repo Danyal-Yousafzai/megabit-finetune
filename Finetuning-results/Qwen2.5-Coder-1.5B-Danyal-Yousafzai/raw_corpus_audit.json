@@ -1,0 +1,31 @@
+{
+  "format": "openai",
+  "converted_records": 70,
+  "pool_counts": {
+    "sft": 19,
+    "cpt": 46,
+    "research": 5
+  },
+  "tool_name_counts": {
+    "bash": 861,
+    "read": 704,
+    "edit": 243,
+    "grep": 226,
+    "todo_write": 145,
+    "write": 16,
+    "glob": 3,
+    "todo_read": 1
+  },
+  "episode_tokens": {
+    "min": 845,
+    "median": 20845,
+    "max": 89214
+  },
+  "raw_assistant_tokens": {
+    "total": 369582,
+    "tool_call_tokens": 346686,
+    "tool_call_pct": 93.8,
+    "text_only_tokens": 22896,
+    "text_only_pct": 6.2
+  }
+}
