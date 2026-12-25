@@ -1,0 +1,115 @@
+{
+  "max_seq_len": 4096,
+  "train_episodes": [
+    "a5e823c9f6618766",
+    "b8d783f57b4b84eb",
+    "864a19a5d07ecac7",
+    "fe34f71ffe61ad61",
+    "1039a0159065c3b0",
+    "467619066bf26662",
+    "c929463c84ceb538",
+    "114f10e73ae47ce3",
+    "81a8b6b065bafe21",
+    "2288ac90554bcfa6",
+    "aeb75d2533b23d63",
+    "4c434330ee44b096",
+    "99a4bccd5addbb0e",
+    "611e35323caaf082",
+    "012ad533e237baaf",
+    "73246683fe7ee6c6",
+    "e053a2849dddbebe",
+    "400b4635d276b767",
+    "89150904b2e13f8d",
+    "966101f98864fafa",
+    "7bd0a927168a14f3",
+    "2f219d6f06d064cc",
+    "9abc66072ab1bc9b",
+    "8b48d640ad1f1576",
+    "e0de8e048c30d0d6",
+    "30f1260c8e387714",
+    "b9e9143d07b01282",
+    "f20d68038c27594c",
+    "0571b7eb5d6b7555",
+    "7d2d3557467897b4",
+    "979988594a97aafb",
+    "12817d803e8f9f1c",
+    "92eeee01d17788f6",
+    "afd00fe36c2ad88c",
+    "1b1f2e9f7ff0fd2a",
+    "efd63c576c434d63",
+    "1d47fe41d7c98207",
+    "31fc77740af45bd4",
+    "33da938be0a526fb",
+    "3fc1a5fb92713be9",
+    "d6f539cc3e8728e8",
+    "032c699ac1c2d252",
+    "1bdf5e7c144469b8",
+    "a0b5794e7403ed3d"
+  ],
+  "val_episodes": [
+    "ebaa0de9c4092fd4",
+    "fd65634c348f1601",
+    "94dab878e2c9a0ec",
+    "407fa06b826e1657",
+    "1f3dfd68ce2f10fd",
+    "8bb1081352bda3fc"
+  ],
+  "heldout_test_episodes": [
+    "86fc0604d03248ba",
+    "5760e3b4271e5d3e",
+    "e3a02407766bdf33",
+    "23fcc876cc35b523",
+    "3a35d6717919075a",
+    "44a7dbbd48675f67"
+  ],
+  "train_windows_total": 807,
+  "train_windows_megabit": 267,
+  "train_windows_replay": 540,
+  "val_windows_megabit": 33,
+  "tool_name_normalization": {
+    "todo_read_to_todoread": 2,
+    "unknown_tools": []
+  },
+  "strict_parser_preflight": {
+    "ok": 272,
+    "bad": 0
+  },
+  "unmasked_special_tag_counts": {
+    "token_151657_open": 1208,
+    "token_151658_close": 1208
+  },
+  "assistant_tokens": {
+    "megabit": 132831,
+    "megabit_pct": 82.31,
+    "replay_total": 28543,
+    "replay_pct": 17.69,
+    "replay_code": 26659,
+    "replay_direct_notool": 1160,
+    "replay_direct_withtools": 724,
+    "total": 161374
+  },
+  "leakage_guard": {
+    "recovery_prefixes_excluded": [
+      "1eb9f161",
+      "2b67051b",
+      "57b500b3",
+      "a535207a",
+      "af381a10",
+      "d6f9cc39",
+      "e26dcadd"
+    ],
+    "excluded_recovery_overlap_episodes": [
+      "1eb9f1613651e8fb",
+      "57b500b3a9ee36b6",
+      "a535207a360b1f44",
+      "af381a10e779f1a2",
+      "af381a10e779f1a2",
+      "d6f9cc39994bea23"
+    ],
+    "excluded_non_trainable_count": 5,
+    "excluded_non_success_count": 0,
+    "train_val_overlap": 0,
+    "train_test_overlap": 0,
+    "val_test_overlap": 0
+  }
+}
