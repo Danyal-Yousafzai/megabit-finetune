@@ -250,17 +250,17 @@ models. That is what makes the numbers comparable.
 
 If you use this, please email me your eval score:
 
-sumamajamil2005@gmail.com
+danyalkhan1507@gmail.com
 
 You can also post on LinkedIn and tag me:
 
-https://www.linkedin.com/in/sumama-jameel/
+https://www.linkedin.com/in/danyal-yousafzai/
 
 I would be glad to see what you built.
 
 ## Contributors
 
-- Sumama Jameel, https://github.com/Sumama-Jameel
+- Sumama Jameel, https://github.com/Sumama-Jameel, https://www.linkedin.com/in/sumama-jameel/
 - Abdul Moueed, https://github.com/abdul15x, https://www.linkedin.com/in/abdul15/
 - Tikhon Vodyanov, https://github.com/TikaaVo, https://www.linkedin.com/in/tikhon-vodyanov-04007b331/
 - Daim Ali, https://github.com/Daimx1214, https://www.linkedin.com/in/daimx1214/
